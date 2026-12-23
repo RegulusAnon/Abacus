@@ -1,0 +1,17 @@
+.footer {
+  flex-wrap: wrap;
+}
+.footer__readmes {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .footer > span:first-child {
+    display: none;
+  }
+  .footer__readmes {
+    order: 3;
+  }
+}

@@ -7,6 +7,13 @@ Olympus и чёрный мармор Hades. Без сборки, сервера 
 
 **Powered by Pantheon Corp**
 
+## GitHub Pages
+
+Веб-версия также опубликована по адресу https://regulusanon.github.io/Abacus/ (Abacus 0.2.0).
+Откройте её напрямую в браузере, без установки и запускателя. Этот же сайт включает
+раздел [Readmes](https://regulusanon.github.io/Abacus/readmes/) с документацией на
+английском, португальском, испанском, французском и русском.
+
 ## Структура репозитория
 
 - `calculator-pro/` — веб-приложение: `index.html`, `styles.css`, `app.js`, движки,

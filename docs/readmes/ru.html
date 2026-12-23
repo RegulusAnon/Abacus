@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>Русский — Abacus Readmes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">Abacus</a>
+    <nav aria-label="Readmes">
+      <a href="index.html">Readmes</a>
+      <a href="../index.html">Открыть Abacus</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Abacus 0.2.0 · Readmes</p>
+    <h1>Русский</h1>
+    <p class="lead">Документация Abacus на русском.</p>
+    <article class="readme">
+<h1>Abacus 0.2.0</h1>
+<p>Abacus — калькулятор в стиле десктопа, который работает целиком в браузере: стандартный, научный и программистский режимы, история, память и 12 тем, включая белый мармор Olympus и чёрный мармор Hades. Без сборки, сервера и зависимостей, без аккаунта и телеметрии.</p>
+<p><strong>Powered by Pantheon Corp</strong></p>
+<h2>GitHub Pages</h2>
+<p>Веб-версия также опубликована по адресу https://regulusanon.github.io/Abacus/ (Abacus 0.2.0). Откройте её напрямую в браузере, без установки и запускателя. Этот же сайт включает раздел <a href="https://regulusanon.github.io/Abacus/readmes/">Readmes</a> с документацией на английском, португальском, испанском, французском и русском.</p>
+<h2>Структура репозитория</h2>
+<ul><li><code>calculator-pro/</code> — веб-приложение: <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, движки, <code>launcher.py</code>, тесты и README проекта.</li><li><code>calculator-tauri/</code> — нативная сборка Tauri 2 (Rust + WebView2) с тем же интерфейсом и тем же набором из 77 тестов.</li><li><code>Abacus.spec</code> — спецификация PyInstaller для Windows-запускателя.</li><li><code>release/</code> — финальные артефакты Windows 0.2.0 и контрольные суммы.</li></ul>
+<h2>Запуск готовой версии</h2>
+<ol><li>Распакуйте <code>release/Abacus-0.2.0-win64.zip</code> в любую папку Windows 10/11.</li><li>Дважды щёлкните <code>Abacus.exe</code>.</li><li>Приложение откроется в браузере по умолчанию.</li></ol>
+<p>Этот .exe — запускатель: при первом запуске (и при каждом изменении встроенной версии) он копирует приложение в <code>%LOCALAPPDATA%\Abacus</code> и открывает <code>file:///.../index.html</code>. Затем процесс завершается; приложение остаётся на диске и работает без .exe.</p>
+<p>Требования: Windows 10/11 (64 бита) и современный браузер.</p>
+<p>Если Windows показывает предупреждение SmartScreen: «Подробнее» → «Всё равно запустить». Если файл скачан из интернета, можно также правый клик → Свойства → Разблокировать.</p>
+<h2>Запуск веб-версии</h2>
+<p>Откройте <code>calculator-pro/index.html</code> в браузере (двойной клик работает). Или раздайте папку:</p>
+<pre><code>python3 -m http.server 8000</code></pre>
+<p>и перейдите на <code>http://localhost:8000/calculator-pro/</code>.</p>
+<h2>Запуск нативной сборки Tauri</h2>
+<p>В release есть <code>release/Abacus-tauri-0.2.0.exe</code> — нативное окно Tauri с WebView2. Для сборки:</p>
+<pre><code>cd calculator-tauri/src-tauri
+cargo build --release</code></pre>
+<p>Результат: <code>src-tauri/target/release/abacus.exe</code>. Требования: Windows 10/11 с WebView2 (входит в Windows 11) и toolchain Rust. .exe не подписан, поэтому SmartScreen может предупредить.</p>
+<h2>Возможности</h2>
+<ul><li><strong>Стандартный</strong> — <code>+ - × ÷</code>, проценты как в Windows, <code>±</code>, удаление, CE/C, память (MC, MR, MS, M+) и повторяющееся <code>=</code>.</li><li><strong>Научный</strong> — скобки, степень, <code>sin</code>/<code>cos</code>/<code>tan</code> в DEG/RAD/GRAD, <code>log</code>, <code>ln</code>, корень, <code>x²</code>, <code>1/x</code>, <code>|x|</code>, факториал, <code>π</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, проценты и удаление.</li><li><strong>Программистский</strong> — ввод HEX/DEC/OCT/BIN, разрядность 8/16/32/64 бит, побитовые <code>and</code>/<code>or</code>/<code>xor</code>/<code>not</code>, сдвиги и усечённое деление.</li><li><strong>История</strong> — последние 100 вычислений, сохранённые в браузере; клик восстанавливает запись или очищает панель.</li><li><strong>Тема</strong> — 12 тем: light, dark, Olympus, Hades, Nimbus, Aegean, Verde, Rosa, Dourado, Cobre, Ametista и Slate. Olympus и Hades используют жилы и пятна мармена в CSS; выбор сохраняется между посещениями.</li><li><strong>Клавиатура</strong> — цифры, <code>.</code>, <code>+ - * /</code>, <code>^</code>, <code>%</code>, <code>(</code>, <code>)</code>, <code>!</code>, <code>Enter</code>/<code>=</code>, <code>Backspace</code>, <code>Esc</code>.</li><li><strong>Адаптивный</strong> — работает от 320 px до десктопа.</li><li><strong>Иконка</strong> — абак с тремя столбами в <code>favicon.svg</code>, используется на вкладке и в ленте модулей.</li></ul>
+<h2>Поведение</h2>
+<ul><li>200 + 10% = 220; 200 - 10% = 180; 50% отдельно = 0,5.</li><li>2 + 3 × 4 = 14; скобки имеют приоритет.</li><li>В программистском режиме деление усекается к нулю, а результат маскируется по разрядности (255 + 1 в 8 битах = 0).</li><li>15 цифр на число.</li><li>История в <code>localStorage</code> под <code>abacus.history.v1</code>, для каждого браузера/профиля. Старые ключи <code>calculator-pro.*</code> читаются один раз и мигрируют.</li><li>Всё локально: без запросов в сеть.</li></ul>
+<h2>Сборка</h2>
+<p>Нужны Python 3.14 с PyInstaller и Node.js для веб-тестов.</p>
+<pre><code>cd calculator-pro
+node --test
+cd ..
+python3 -m PyInstaller Abacus.spec --noconfirm --clean --distpath dist --workpath build-abacus</code></pre>
+<p>Результат: <code>dist/Abacus.exe</code>. Для нативной сборки см. раздел Tauri.</p>
+<p>Набор из 77 тестов покрывает движок, программистский движок, конверсии, i18n, модули, темы, имя/хранение и оболочку приложения.</p>
+<h2>Известные ограничения</h2>
+<ul><li>Без перевода единиц, финансовых функций и редактирования выражения (только удаление и CE).</li><li>В программистском режиме нет клавиш памяти.</li><li>История привязана к браузеру/профилю; очистка данных сайта стирает её.</li><li>.exe не подписан и нет автообновления; SmartScreen/антивирус может предупредить.</li><li>При очень низком окне браузера клавиатуру нужно прокручивать.</li></ul>
+    </article>
+  </main>
+  <footer class="footer">
+    <span>Powered by Pantheon Corp</span>
+    <nav aria-label="Languages">
+      <a href="index.html">Readmes</a>
+      <a href="en.html">EN</a><a href="pt-br.html">PT</a><a href="es.html">ES</a><a href="fr.html">FR</a><a href="ru.html">RU</a>
+      <a href="../index.html">Открыть Abacus</a>
+    </nav>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>Português (Brasil) — Abacus Readmes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">Abacus</a>
+    <nav aria-label="Readmes">
+      <a href="index.html">Readmes</a>
+      <a href="../index.html">Abrir Abacus</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Abacus 0.2.0 · Readmes</p>
+    <h1>Português (Brasil)</h1>
+    <p class="lead">Documentação do Abacus em português do Brasil.</p>
+    <article class="readme">
+<h1>Abacus 0.2.0</h1>
+<p>Abacus é uma calculadora estilo desktop que roda inteiramente no navegador: modos padrão, científico e programador, histórico, memória e 12 temas, incluindo mármore branco Olympus e mármore negro Hades. Sem etapa de compilação, servidor ou dependências, sem conta e sem telemetria.</p>
+<p><strong>Powered by Pantheon Corp</strong></p>
+<h2>GitHub Pages</h2>
+<p>A versão web também está publicada em https://regulusanon.github.io/Abacus/ (Abacus 0.2.0). Abra direto no navegador, sem instalação ou lançador. O mesmo site inclui a seção <a href="https://regulusanon.github.io/Abacus/readmes/">Readmes</a> com a documentação em inglês, português, espanhol, francês e russo.</p>
+<h2>Estrutura do repositório</h2>
+<ul><li><code>calculator-pro/</code> — app web: <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, motores, <code>launcher.py</code>, testes e o README do projeto.</li><li><code>calculator-tauri/</code> — build nativo Tauri 2 (Rust + WebView2) com o mesmo front-end e a mesma suíte de 77 testes.</li><li><code>Abacus.spec</code> — especificação do PyInstaller para o lançador Windows.</li><li><code>release/</code> — artefatos Windows finalizados da versão 0.2.0 e checksums.</li></ul>
+<h2>Usar a versão empacotada</h2>
+<ol><li>Extraia <code>release/Abacus-0.2.0-win64.zip</code> em qualquer pasta do Windows 10/11.</li><li>Dê duplo clique em <code>Abacus.exe</code>.</li><li>O app abre no navegador padrão.</li></ol>
+<p>O .exe é um lançador: na primeira execução (e sempre que a versão embutida mudar) ele copia o app para <code>%LOCALAPPDATA%\Abacus</code> e abre <code>file:///.../index.html</code>. Depois ele termina; o app fica no disco e continua funcionando sem o .exe.</p>
+<p>Requisitos: Windows 10/11 (64 bits) e um navegador moderno.</p>
+<p>Se o Windows mostrar o aviso do SmartScreen: Mais informações → Executar assim mesmo. Se o arquivo veio da internet, também dá para botão direito → Propriedades → Desbloquear.</p>
+<h2>Usar a versão web</h2>
+<p>Abra <code>calculator-pro/index.html</code> no navegador (duplo clique funciona). Ou sirva a pasta:</p>
+<pre><code>python3 -m http.server 8000</code></pre>
+<p>e visite <code>http://localhost:8000/calculator-pro/</code>.</p>
+<h2>Usar o build nativo Tauri</h2>
+<p>O release inclui <code>release/Abacus-tauri-0.2.0-win64.zip</code>, com <code>Abacus-tauri-0.2.0.exe</code>, <code>WebView2Loader.dll</code> e <code>abacus_lib.dll</code>. Extraia todos na mesma pasta e execute o .exe; ele abre uma janela nativa Tauri com WebView2. Para compilar:</p>
+<pre><code>cd calculator-tauri/src-tauri
+cargo build --release</code></pre>
+<p>Saída: <code>src-tauri/target/release/abacus.exe</code>. Requisitos: Windows 10/11 com WebView2 (incluído no Windows 11) e uma toolchain de Rust. O .exe não é assinado, então o SmartScreen pode avisar.</p>
+<h2>Recursos</h2>
+<ul><li><strong>Padrão</strong> — <code>+ - × ÷</code>, porcentagem com semântica do Windows, <code>±</code>, apagar, CE/C, memória (MC, MR, MS, M+) e <code>=</code> repetido.</li><li><strong>Científico</strong> — parênteses, exponenciação, <code>sin</code>/<code>cos</code>/<code>tan</code> em DEG/RAD/GRAD, <code>log</code>, <code>ln</code>, raiz quadrada, <code>x²</code>, <code>1/x</code>, <code>|x|</code>, fatorial, <code>π</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, porcentagem e apagar.</li><li><strong>Programador</strong> — entrada HEX/DEC/OCT/BIN, largura de 8/16/32/64 bits, operações bit a bit <code>and</code>/<code>or</code>/<code>xor</code>/<code>not</code>, deslocamentos e divisão truncada.</li><li><strong>Histórico</strong> — últimos 100 cálculos, salvos no navegador; clique para restaurar ou limpe o painel.</li><li><strong>Tema</strong> — 12 temas: light, dark, Olympus, Hades, Nimbus, Aegean, Verde, Rosa, Dourado, Cobre, Ametista e Slate. Olympus e Hades usam veios e manchas de mármore em CSS; a escolha fica salva entre visitas.</li><li><strong>Teclado</strong> — dígitos, <code>.</code>, <code>+ - * /</code>, <code>^</code>, <code>%</code>, <code>(</code>, <code>)</code>, <code>!</code>, <code>Enter</code>/<code>=</code>, <code>Backspace</code>, <code>Esc</code>.</li><li><strong>Responsivo</strong> — funciona de 320 px até desktop.</li><li><strong>Ícone</strong> — o abaco de três hastes em <code>favicon.svg</code>, usado na aba e na trilha dos módulos.</li></ul>
+<h2>Observações de comportamento</h2>
+<ul><li>200 + 10% = 220; 200 - 10% = 180; 50% isolado = 0,5.</li><li>2 + 3 × 4 = 14; parênteses têm prioridade.</li><li>No modo Programador a divisão trunca para zero e o resultado é mascarado pela largura (255 + 1 em 8 bits = 0).</li><li>15 dígitos por número.</li><li>Histórico em <code>localStorage</code> sob <code>abacus.history.v1</code>, por navegador/perfil. As chaves antigas <code>calculator-pro.*</code> são lidas uma vez e migradas.</li><li>Tudo é local: sem requisições de rede.</li></ul>
+<h2>Recompilar</h2>
+<p>Precisa de Python 3.14 com PyInstaller e Node.js para os testes web.</p>
+<pre><code>cd calculator-pro
+node --test
+cd ..
+python3 -m PyInstaller Abacus.spec --noconfirm --clean --distpath dist --workpath build-abacus</code></pre>
+<p>Saída: <code>dist/Abacus.exe</code>. Para o build nativo, veja a seção Tauri acima.</p>
+<p>A suíte de 77 testes cobre motor, programador, conversões, i18n, módulos, temas, nome/armazenamento e a shell do app.</p>
+<h2>Limitações conhecidas</h2>
+<ul><li>Sem conversão de unidades, funções financeiras ou edição de expressão (apagar e CE apenas).</li><li>Modo Programador sem teclas de memória.</li><li>Histórico por navegador/perfil; limpar dados do site apaga o histórico.</li><li>O .exe não é assinado e não há auto-update; SmartScreen/antivírus pode avisar.</li><li>Em janela muito baixa, o teclado precisa ser rolado.</li></ul>
+    </article>
+  </main>
+  <footer class="footer">
+    <span>Powered by Pantheon Corp</span>
+    <nav aria-label="Languages">
+      <a href="index.html">Readmes</a>
+      <a href="en.html">EN</a><a href="pt-br.html">PT</a><a href="es.html">ES</a><a href="fr.html">FR</a><a href="ru.html">RU</a>
+      <a href="../index.html">Abrir Abacus</a>
+    </nav>
+  </footer>
+</body>
+</html>

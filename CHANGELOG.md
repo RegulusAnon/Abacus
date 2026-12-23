@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added the GitHub Pages deployment: the web app runs directly in the browser at
+  https://regulusanon.github.io/Abacus/ and includes a Readmes section with the
+  documentation in English, Português (Brasil), Español, Français and Русский.
+- Added `scripts/build-pages.py`, which rebuilds the Pages site from `calculator-pro/`
+  and the root READMEs.
+
 ## 0.2.0 — 2026-12-23
 
 - Rebranded Calculator Pro as Abacus across the web app, PyInstaller launcher and

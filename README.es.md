@@ -7,6 +7,13 @@ dependencias, sin cuenta ni telemetría.
 
 **Powered by Pantheon Corp**
 
+## GitHub Pages
+
+La versión web también está publicada en https://regulusanon.github.io/Abacus/ (Abacus 0.2.0).
+Ábrela directamente en el navegador, sin instalación ni lanzador. El mismo sitio incluye
+la sección [Readmes](https://regulusanon.github.io/Abacus/readmes/) con la documentación
+en inglés, portugués, español, francés y ruso.
+
 ## Estructura del repositorio
 
 - `calculator-pro/` — aplicación web: `index.html`, `styles.css`, `app.js`, motores,

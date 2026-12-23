@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Ábaco de três hastes</title>
+  <rect width="512" height="512" rx="116" fill="#122348"/>
+  <path d="M84 164H428M84 256H428M84 348H428" stroke="#9DB9D8" stroke-width="16"/>
+  <rect x="80" y="82" width="352" height="348" rx="34" fill="none" stroke="#F6FAFF" stroke-width="28"/>
+  <g fill="#FFB94D">
+    <rect x="124" y="129" width="48" height="70" rx="22"/>
+    <rect x="186" y="129" width="48" height="70" rx="22"/>
+    <rect x="340" y="129" width="48" height="70" rx="22"/>
+  </g>
+  <g fill="#40E1CA">
+    <rect x="124" y="221" width="48" height="70" rx="22"/>
+    <rect x="278" y="221" width="48" height="70" rx="22"/>
+    <rect x="340" y="221" width="48" height="70" rx="22"/>
+  </g>
+  <g fill="#FF796D">
+    <rect x="124" y="313" width="48" height="70" rx="22"/>
+    <rect x="186" y="313" width="48" height="70" rx="22"/>
+    <rect x="248" y="313" width="48" height="70" rx="22"/>
+  </g>
+</svg>
