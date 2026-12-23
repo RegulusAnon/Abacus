@@ -6,7 +6,8 @@
   https://regulusanon.github.io/Abacus/ and includes a Readmes section with the
   documentation in English, Português (Brasil), Español, Français and Русский.
 - Added `scripts/build-pages.py`, which rebuilds the Pages site from `calculator-pro/`
-  and the root READMEs.
+  and the root READMEs. The site is published from the `/docs` folder; the root URL
+  serves the web app and `/readmes/` serves the README hub.
 
 ## 0.2.0 — 2026-12-23
 
