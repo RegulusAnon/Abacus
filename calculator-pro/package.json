@@ -1,0 +1,9 @@
+{
+  "name": "abacus",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Abacus: standard, scientific, programmer, date and resolution calculator with history and memory.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
