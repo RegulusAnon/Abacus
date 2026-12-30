@@ -56,7 +56,8 @@ then visit `http://localhost:8000/calculator-pro/`.
 
 ## Packaged build
 
-`../release/Abacus.exe` (or `dist/Abacus.exe` after rebuilding) is a PyInstaller
+`Abacus-0.2.1.exe` on the [releases page](https://github.com/RegulusAnon/Abacus/releases/latest) (or `dist/Abacus.exe`
+after rebuilding) is a PyInstaller
 one-file launcher: it copies this folder to %LOCALAPPDATA%\Abacus and opens
 index.html in the default browser, then exits.
 

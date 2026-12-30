@@ -26,9 +26,9 @@
 <h2>GitHub Pages</h2>
 <p>La versión web también está publicada en https://regulusanon.github.io/Abacus/ (Abacus 0.2.1). Ábrela directamente en el navegador, sin instalación ni lanzador. El mismo sitio incluye la sección <a href="https://regulusanon.github.io/Abacus/readmes/">Readmes</a> con la documentación en inglés, portugués, español, francés y ruso.</p>
 <h2>Estructura del repositorio</h2>
-<ul><li><code>calculator-pro/</code> — aplicación web: <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, motores, <code>launcher.py</code>, pruebas y el README del proyecto.</li><li><code>calculator-tauri/</code> — compilado nativo Tauri 2 (Rust + WebView2) con el mismo frontend, copiado de <code>calculator-pro/</code>.</li><li><code>tests-ui/</code> — pruebas de navegador que pulsan las teclas y leen la pantalla.</li><li><code>Abacus.spec</code> — especificación de PyInstaller para el lanzador Windows.</li><li><code>release/</code> — artefactos Windows y sumas de verificación. Siguen siendo los de la 0.2.0, sin las correcciones de la 0.2.1, hasta que se publique una nueva release.</li></ul>
+<ul><li><code>calculator-pro/</code> — aplicación web: <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, motores, <code>launcher.py</code>, pruebas y el README del proyecto.</li><li><code>calculator-tauri/</code> — compilado nativo Tauri 2 (Rust + WebView2) con el mismo frontend, copiado de <code>calculator-pro/</code>.</li><li><code>tests-ui/</code> — pruebas de navegador que pulsan las teclas y leen la pantalla.</li><li><code>Abacus.spec</code> — especificación de PyInstaller para el lanzador Windows.</li><li><code>release/</code> — los archivos antiguos de la 0.2.0 para Windows. Los actuales están en la <a href="https://github.com/RegulusAnon/Abacus/releases/latest">página de releases</a>.</li></ul>
 <h2>Usar la versión empaquetada</h2>
-<ol><li>Extrae <code>release/Abacus-0.2.0-win64.zip</code> en cualquier carpeta de Windows 10/11.</li><li>Doble clic en <code>Abacus.exe</code>.</li><li>La app se abre en el navegador predeterminado.</li></ol>
+<ol><li>Descarga <code>Abacus-0.2.1.exe</code> de la <a href="https://github.com/RegulusAnon/Abacus/releases/latest">página de releases</a>.</li><li>Haz doble clic en él.</li><li>La app se abre en el navegador predeterminado.</li></ol>
 <p>El .exe es un lanzador: en la primera ejecución (y cada vez que cambie la versión incorporada) copia la app a <code>%LOCALAPPDATA%\Abacus</code> y abre <code>file:///.../index.html</code>. Luego termina; la app queda en disco y sigue funcionando sin el .exe.</p>
 <p>Requisitos: Windows 10/11 (64 bits) y un navegador moderno.</p>
 <p>Si Windows muestra el aviso de SmartScreen: Más información → Ejecutar de todos modos. Si el archivo vino de internet, también puedes clic derecho → Propiedades → Desbloquear.</p>
@@ -37,7 +37,7 @@
 <pre><code>python3 -m http.server 8000</code></pre>
 <p>y visita <code>http://localhost:8000/calculator-pro/</code>.</p>
 <h2>Usar el compilado nativo Tauri</h2>
-<p>La release incluye <code>release/Abacus-tauri-0.2.0.exe</code>, una ventana nativa Tauri con WebView2. Para compilarlo:</p>
+<p>Descarga <code>Abacus-tauri-0.2.1.exe</code> de la <a href="https://github.com/RegulusAnon/Abacus/releases/latest">página de releases</a> y ejecútalo. Es un solo archivo y abre una ventana nativa con WebView2. Para compilarlo:</p>
 <pre><code>cd calculator-tauri/src-tauri
 cargo build --release</code></pre>
 <p>Salida: <code>src-tauri/target/release/abacus.exe</code>. Requisitos: Windows 10/11 con WebView2 (incluido en Windows 11) y una toolchain de Rust. El .exe no está firmado, así que SmartScreen puede advertir.</p>

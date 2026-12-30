@@ -22,13 +22,13 @@ documentation en anglais, portugais, espagnol, français et russe.
   copié depuis `calculator-pro/`.
 - `tests-ui/` — tests de navigateur qui pressent les touches et lisent l'affichage.
 - `Abacus.spec` — spécification PyInstaller pour le lanceur Windows.
-- `release/` — artefacts Windows et sommes de contrôle. Ce sont encore ceux de la 0.2.0,
-  sans les corrections de la 0.2.1, jusqu'à la publication d'une nouvelle release.
+- `release/` — les anciens fichiers Windows de la 0.2.0. Les versions actuelles sont sur la
+  [page des releases](https://github.com/RegulusAnon/Abacus/releases/latest).
 
 ## Utiliser la version conditionnée
 
-1. Extrayez `release/Abacus-0.2.0-win64.zip` dans un dossier Windows 10/11.
-2. Double-cliquez sur `Abacus.exe`.
+1. Téléchargez `Abacus-0.2.1.exe` depuis la [page des releases](https://github.com/RegulusAnon/Abacus/releases/latest).
+2. Double-cliquez dessus.
 3. L'app s'ouvre dans le navigateur par défaut.
 
 Le .exe est un lanceur : au premier lancement (et à chaque changement de version
@@ -55,8 +55,8 @@ puis visitez `http://localhost:8000/calculator-pro/`.
 
 ## Utiliser le build natif Tauri
 
-La release inclut `release/Abacus-tauri-0.2.0.exe`, une fenêtre native Tauri avec
-WebView2. Pour le compiler :
+Téléchargez `Abacus-tauri-0.2.1.exe` depuis la [page des releases](https://github.com/RegulusAnon/Abacus/releases/latest) et lancez-le.
+C'est un fichier unique qui ouvre une fenêtre native avec WebView2. Pour le compiler :
 
 ```
 cd calculator-tauri/src-tauri

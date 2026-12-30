@@ -281,8 +281,8 @@ def hub_page() -> str:
 </ul>
 <p class="note">The Markdown sources are also in the repository:
 <a href="https://github.com/RegulusAnon/Abacus/tree/main">repository</a>.
-This site is the web app; the Windows installers and the native Tauri build are in
-the repository’s <code>release/</code> folder.</p>"""
+This site is the web app; the Windows builds are on the
+<a href="https://github.com/RegulusAnon/Abacus/releases/latest">releases page</a>.</p>"""
     return page(
         lang="pt-BR",
         title="Readmes",
