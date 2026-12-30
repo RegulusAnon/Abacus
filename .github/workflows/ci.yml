@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node --test
+        working-directory: calculator-pro
+      - name: Browser tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+        working-directory: tests-ui
+      - name: The copies match calculator-pro
+        run: |
+          python3 scripts/build-pages.py
+          git diff --exit-code -- docs calculator-tauri/frontend
+      - name: Release checksums
+        run: sha256sum -c SHA256SUMS.txt
+        working-directory: release
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Build the launcher
+        run: |
+          python -m pip install pyinstaller
+          python -m PyInstaller Abacus.spec --noconfirm --clean --distpath dist --workpath build-abacus
+      - name: Run the launcher
+        shell: pwsh
+        run: |
+          # Start-Process -Wait would also wait for the browser that the launcher opens.
+          $launcher = Start-Process dist/Abacus.exe -PassThru
+          if (-not $launcher.WaitForExit(60000)) { throw 'The launcher did not exit' }
+          $app = Join-Path $env:LOCALAPPDATA 'Abacus'
+          Get-Content (Join-Path $app 'launcher.log')
+          foreach ($name in Get-ChildItem calculator-tauri/frontend -Name) {
+            if (-not (Test-Path (Join-Path $app $name))) { throw "$name was not installed" }
+          }
+      - name: Build the native app
+        run: cargo build --release --locked
+        working-directory: calculator-tauri/src-tauri
+      - name: Open the native app
+        shell: pwsh
+        run: |
+          $out = powershell -File calculator-tauri/test-release.ps1 -Shot "$PWD/dist/window.png"
+          $out
+          if (-not ($out -match 'ALIVE=True')) { throw 'The app did not stay open' }
+          Copy-Item calculator-tauri/src-tauri/target/release/abacus.exe dist/Abacus-tauri.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abacus-windows
+          path: dist/

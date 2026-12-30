@@ -51,6 +51,6 @@ test('the ten new themes keep the marble pattern', () => {
 test('app switches themes through the shared order', () => {
   assert.match(app, /const THEME_ORDER = \['light', 'dark', 'olympus'/);
   assert.match(app, /function syncThemeToggle\(\)/);
-  assert.match(app, /THEME_ORDER\.indexOf\(state\.theme\)/);
-  assert.match(app, /document\.documentElement\.dataset\.theme = state\.theme;/);
+  assert.match(app, /THEME_ORDER\.indexOf\(theme\)/);
+  assert.match(app, /document\.documentElement\.dataset\.theme = theme;/);
 });

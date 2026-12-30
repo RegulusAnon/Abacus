@@ -1,0 +1,2 @@
+# Release files are byte-exact, so SHA256SUMS.txt holds on every system.
+release/** -text

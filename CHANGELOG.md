@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — 2026-12-30
+
+Corrections:
+
+- `±` pressed twice no longer drops the operator (`8 × 5 ± ± =` gave 3, now 40).
+- `±`, `√` and `|x|` act on the last number or parenthesis, not the whole expression, and
+  `√` and `|x|` update the display at once. `5 ± x²` is 25.
+- Changing the base converts the number (255 becomes FF) instead of rereading its digits.
+- Results keep 15 digits, and full precision between operations.
+- `=` repeats the last operation, open parentheses close on their own, and `π 2` and
+  `(2) 3` multiply.
+- HEX accepts `A`–`F` from the keyboard, BIN accepts every bit of the word size, and an
+  operator can replace AND, OR or XOR.
+- `Enter` activates a focused button. Settings keep the focus inside.
+- Damaged saved history no longer stops the app from starting.
+- 12 months are 1 year in the converter, and an empty value is not read as 0.
+
+Improvements:
+
+- Added MS, and CE in programmer mode. `Delete` clears the entry and `,` types the decimal.
+- Numbers use the language's separators, and errors are translated.
+- Completed the 13 partial translations, rewrote Azerbaijani, Turkmen, Mongolian and
+  Armenian, and split Chinese into Simplified and Traditional.
+- The module button no longer covers keys on narrow screens, and every keypad fits the
+  430 × 700 native window.
+- The keypad logic moved to `calculator.js`, which has no DOM access, with tests that press
+  keys; `tests-ui/` presses them in a real browser. GitHub Actions runs both.
+- `scripts/build-pages.py` also copies the app to the Tauri frontend.
+- The checksum of `release/README.txt` is valid again.
 
 - Added the GitHub Pages deployment: the web app runs directly in the browser at
   https://regulusanon.github.io/Abacus/ and includes a Readmes section with the

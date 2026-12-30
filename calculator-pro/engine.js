@@ -4,6 +4,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  // Doubles hold 15 decimal digits exactly, the same limit as the keypad.
+  const PRECISION = 15;
+
   class CalcError extends Error {
     constructor(message) {
       super(message);
@@ -101,7 +104,8 @@
         let result = name === 'sin' ? Math.sin(angle)
           : name === 'cos' ? Math.cos(angle)
             : Math.tan(angle);
-        if (mode !== 'RAD' && Math.abs(result) < 1e-12) result = 0;
+        // sin(π) is about 1e-16 only because π is rounded.
+        if (Math.abs(angle) > 0.1 && Math.abs(result) < 5e-16 * Math.max(1, Math.abs(angle))) result = 0;
         return result;
       }
       case 'asin':
@@ -126,6 +130,8 @@
         return Math.sqrt(value);
       case 'abs':
         return Math.abs(value);
+      case 'negate':
+        return -value;
       case 'exp': {
         const result = Math.exp(value);
         if (!Number.isFinite(result)) throw new CalcError('Result out of range');
@@ -134,6 +140,12 @@
       default:
         throw new CalcError('Unknown function: ' + name);
     }
+  }
+
+  // 0.1 + 0.2 - 0.3 leaves a residue far below the 15 digits a person can type.
+  function add(a, b) {
+    const sum = a + b;
+    return Math.abs(sum) <= 2 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)) ? 0 : sum;
   }
 
   class Parser {
@@ -170,7 +182,7 @@
       while (this.peek().type === 'op' && (this.peek().value === '+' || this.peek().value === '-')) {
         const op = this.next().value;
         const right = this.term();
-        value = op === '+' ? value + right : value - right;
+        value = add(value, op === '+' ? right : -right);
       }
       return value;
     }
@@ -200,6 +212,7 @@
       if (this.peek().type === 'op' && this.peek().value === '^') {
         this.next();
         const exponent = this.unary();
+        if (base === 0 && exponent < 0) throw new CalcError('Cannot divide by zero');
         return Math.pow(base, exponent);
       }
       return base;
@@ -246,6 +259,7 @@
     try {
       const tokens = tokenize(source);
       const value = new Parser(tokens, angleMode).parse();
+      if (Number.isNaN(value)) throw new CalcError('Domain error');
       if (!Number.isFinite(value)) throw new CalcError('Result out of range');
       return { ok: true, value };
     } catch (error) {
@@ -255,17 +269,17 @@
 
   function formatRaw(value) {
     if (!Number.isFinite(value)) return '0';
-    return String(Number(value.toPrecision(12)));
+    return String(Number(value.toPrecision(PRECISION)));
   }
 
   function formatResult(value) {
     if (!Number.isFinite(value)) return 'Error';
-    const rounded = Number(value.toPrecision(12));
+    const rounded = Number(value.toPrecision(PRECISION));
     if (Object.is(rounded, -0)) return '0';
 
     const abs = Math.abs(rounded);
     if (abs !== 0 && (abs >= 1e15 || abs < 1e-9)) {
-      return rounded.toExponential(8).replace(/(\.\d*?)0+e/, '$1e').replace(/\.e/, 'e');
+      return rounded.toExponential(11).replace(/(\.\d*?)0+e/, '$1e').replace(/\.e/, 'e');
     }
 
     const text = String(rounded);

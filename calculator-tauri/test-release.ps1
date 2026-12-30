@@ -3,7 +3,7 @@ param(
   [string]$Shot = ""
 )
 
-$project = "C:/Users/Regulus/Hephaestus-Projects/calculator-tauri"
+$project = $PSScriptRoot
 if (-not $Shot) { $Shot = Join-Path $PSScriptRoot "tauri-frame.png" }
 if (-not $Exe) {
   $candidate = Join-Path $project "src-tauri/target/release/abacus.exe"

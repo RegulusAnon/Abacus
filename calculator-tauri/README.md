@@ -4,13 +4,14 @@ Native desktop build of Abacus: Tauri 2 on Rust, using the Windows WebView2
 runtime in one real OS window. No bundled Chromium, no Node runtime at execution time.
 
 The interface is the same frontend as the web app (`frontend/`), and the calculation
-engines are unchanged, so the behavior and the 77 tests carry over.
+engines are unchanged. `frontend/` is a copy: change `calculator-pro/` and run
+`python3 scripts/build-pages.py` from the repository root.
 
 ## Run
 
 Release package:
 
-    release/Abacus-tauri-0.2.0-win64.zip
+    release/Abacus-tauri-0.2.0-win64.zip   (still 0.2.0, without the 0.2.1 corrections)
 
 It contains `Abacus-tauri-0.2.0.exe`, `WebView2Loader.dll` and `abacus_lib.dll`.
 Keep them in the same folder and run the exe. A local build is also available:
@@ -31,7 +32,7 @@ Toolchain used for this build: Rust stable `x86_64-pc-windows-gnu` 1.100.1 with
 MinGW-w64 GCC 16.2.0 (UCRT). An MSVC toolchain also works if you prefer.
 
     # from calculator-tauri
-    export PATH="/c/Users/Regulus/mingw64/bin:/c/Users/Regulus/.cargo/bin:$PATH"
+    export PATH="$HOME/mingw64/bin:$HOME/.cargo/bin:$PATH"
     cd src-tauri
     cargo build --release
 

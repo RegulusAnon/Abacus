@@ -241,6 +241,7 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 8px;
   padding: 0 4px;
 }
 
@@ -316,6 +317,7 @@ button {
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--muted);
+  background: transparent;
   border: 1px solid var(--border);
   border-radius: 5px;
   padding: 2px 7px;
@@ -336,7 +338,6 @@ button {
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .display__value {
@@ -359,9 +360,29 @@ button {
   font-size: clamp(19px, 5.5vw, 25px);
 }
 
+.display__value.is-wrapped {
+  font-size: 17px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A keypad and its numbers read left to right in every language. */
+.display,
+.memorybar,
+.pad,
+.history__expr,
+.history__result,
+.conv-result {
+  direction: ltr;
+}
+
+[dir="rtl"] .conv-result {
+  text-align: right;
+}
+
 .memorybar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   margin-top: 12px;
 }
@@ -466,12 +487,15 @@ button {
   border-left: 1px solid var(--border);
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.28);
   transform: translateX(102%);
-  transition: transform 180ms ease;
+  visibility: hidden;
+  transition: transform 180ms ease, visibility 180ms ease;
+  z-index: 2300;
   overflow-y: auto;
 }
 
 .history.is-open {
   transform: translateX(0);
+  visibility: visible;
 }
 
 .history__head {
@@ -638,10 +662,10 @@ body::after {
 }
 
 .mode__title {
-  margin: 0 0 12px;
+  margin: 12px 0;
   font-size: 15px;
   font-weight: 650;
-  color: #f0b45a;
+  color: var(--accent);
 }
 
 [data-theme="light"] .mode__title {
@@ -779,7 +803,7 @@ body::after {
   display: block;
   width: 14px;
   height: 2px;
-  background: #f0b45a;
+  background: currentColor;
   border-radius: 1px;
 }
 
@@ -1101,5 +1125,82 @@ body::after {
 
   .settings__card {
     padding: 16px;
+  }
+}
+
+.module-panel .mode__title {
+  margin-top: 0;
+}
+
+/* Too narrow for the edge button: it would cover the left keys. */
+@media (max-width: 720px) {
+  .topbar {
+    justify-content: flex-start;
+  }
+
+  .rail-toggle {
+    position: static;
+    transform: none;
+    width: 34px;
+    height: 32px;
+    border-radius: 8px;
+  }
+}
+
+/* Short windows: tighter keys, so the whole keypad fits. */
+@media (max-height: 760px) {
+  body {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .calculator {
+    padding: 12px;
+  }
+
+  .key {
+    padding: 11px 0;
+  }
+
+  .key--utility {
+    padding: 7px 0;
+  }
+
+  .mode__title {
+    margin: 8px 0;
+  }
+
+  .footer {
+    margin-top: 10px;
+  }
+}
+
+@media (max-height: 920px) {
+  [data-mode="scientific"] .display,
+  [data-mode="programmer"] .display {
+    padding: 8px 12px;
+  }
+
+  [data-mode="scientific"] .pad,
+  [data-mode="programmer"] .pad {
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  [data-mode="scientific"] .key,
+  [data-mode="programmer"] .key {
+    padding: 7px 0;
+    font-size: 16px;
+  }
+
+  [data-mode="scientific"] .key--utility,
+  [data-mode="programmer"] .key--utility {
+    padding: 6px 0;
+    font-size: 13px;
+  }
+
+  [data-mode="scientific"] .mode__title,
+  [data-mode="programmer"] .mode__title {
+    margin: 6px 0;
   }
 }

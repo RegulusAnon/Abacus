@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Abacus</title>
-    <meta name="description" content="Abacus: standard, scientific, programmer, date and resolution calculator with history and memory.">
-    <meta name="application-name" content="Abacus">
+  <meta name="description" content="Abacus: standard, scientific, programmer, date and resolution calculator with history and memory.">
+  <meta name="application-name" content="Abacus">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="engine.js" defer></script>
   <script src="programmer.js" defer></script>
+  <script src="calculator.js" defer></script>
   <script src="modules.js" defer></script>
   <script src="conversions.js" defer></script>
   <script src="i18n.js" defer></script>
@@ -18,6 +19,12 @@
 <body>
   <div class="app">
     <header class="topbar">
+      <button type="button" class="rail-toggle" id="railToggle" data-state="closed" aria-expanded="false" aria-controls="moduleRail" aria-label="Open modules">
+        <span class="rail-toggle__lines" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="rail-toggle__logo" aria-hidden="true">
+          <img src="favicon.svg" alt="" width="20" height="20">
+        </span>
+      </button>
       <div class="tools">
         <button type="button" class="tool" id="historyToggle" aria-expanded="false" aria-controls="historyPanel" data-i18n="tools.history">History</button>
         <button type="button" class="tool tool--icon" id="settingsToggle" aria-expanded="false" aria-controls="settingsPanel" data-i18n-aria="settings.aria" aria-label="Settings">
@@ -27,21 +34,14 @@
       </div>
     </header>
 
-    <button type="button" class="rail-toggle" id="railToggle" data-state="closed" aria-expanded="false" aria-controls="moduleRail" aria-label="Open modules">
-      <span class="rail-toggle__lines" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="rail-toggle__logo" aria-hidden="true">
-        <img src="favicon.svg" alt="" width="20" height="20">
-      </span>
-    </button>
-
     <div id="railBackdrop" class="rail-backdrop is-hidden"></div>
 
-    <aside id="moduleRail" class="rail" aria-label="Modules">
+    <aside id="moduleRail" class="rail" data-i18n-aria="aria.modules" aria-label="Modules">
       <div class="rail__head">
         <h1>Abacus</h1>
         <p class="tagline" data-i18n="rail.tagline">Standard, scientific, programmer, date, resolution</p>
       </div>
-      <nav class="rail__nav" aria-label="Calculator mode">
+      <nav class="rail__nav" data-i18n-aria="aria.modes" aria-label="Calculator mode">
         <button type="button" class="rail-item is-active" data-mode="standard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h2M8 15h2M12 15h2M16 15h2"/></svg>
           <span data-i18n="nav.standard">Standard</span>
@@ -64,7 +64,7 @@
         </button>
         <button type="button" class="rail-item" data-mode="conversion">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 4 7l3 3M4 7h10M17 20l3-3-3-3M20 17H10"/></svg>
-          <span data-i18n="nav.conversion">Medidas</span>
+          <span data-i18n="nav.conversion">Measurements</span>
         </button>
       </nav>
       <p class="rail__foot">Powered by Pantheon Corp</p>
@@ -86,6 +86,7 @@
         <button type="button" class="key key--utility" data-action="memory" data-value="MR">MR</button>
         <button type="button" class="key key--utility" data-action="memory" data-value="M+">M+</button>
         <button type="button" class="key key--utility" data-action="memory" data-value="M-">M-</button>
+        <button type="button" class="key key--utility" data-action="memory" data-value="MS">MS</button>
       </div>
 
       <div id="standardPanel" class="panel">
@@ -161,8 +162,8 @@
       </section>
 
       <section id="conversionPanel" class="panel module-panel is-hidden" aria-labelledby="conversionTitle">
-        <h2 class="mode__title" id="conversionTitle" data-i18n="mode.conversion">Conversor de Medidas</h2>
-        <p class="conversion__hint" data-i18n="conversion.hint">Escolha a categoria, o valor e as unidades para converter.</p>
+        <h2 class="mode__title" id="conversionTitle" data-i18n="mode.conversion">Measurements Converter</h2>
+        <p class="conversion__hint" data-i18n="conversion.hint">Choose a category, value and units to convert.</p>
         <div class="conversion-grid" id="conversionGrid"></div>
       </section>
     </main>
@@ -205,13 +206,14 @@
             <option value="uk">Українська</option>
             <option value="hy">Հայերեն</option>
             <option value="az">Azərbaycanca</option>
-            <option value="zh-CN">中文（繁體）</option>
+            <option value="zh-CN">中文（简体）</option>
+            <option value="zh-TW">中文（繁體）</option>
             <option value="mn">Монгол</option>
             <option value="ja">日本語</option>
             <option value="ar">العربية</option>
             <option value="fa">فارسی</option>
             <option value="tk">Türkmen</option>
-                      </select>
+          </select>
         </label>
         <label class="field">
           <span data-i18n="settings.theme">Theme</span>
@@ -232,7 +234,7 @@
         </label>
         <div class="field">
           <span data-i18n="settings.version">Version</span>
-          <output id="settingsVersion">0.2.0</output>
+          <output id="settingsVersion">0.2.1</output>
         </div>
         <div class="settings__foot">
           <button type="button" class="tool" id="settingsCloseButton" data-i18n="settings.close">Close</button>
@@ -242,7 +244,7 @@
 
     <footer class="footer">
       <span>Powered by Pantheon Corp</span>
-      <span class="footer__version" id="footerVersion">Abacus 0.2.0</span>
+      <span class="footer__version" id="footerVersion">Abacus 0.2.1</span>
     </footer>
   </div>
 </body>

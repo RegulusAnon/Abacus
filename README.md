@@ -1,4 +1,4 @@
-# Abacus 0.2.0
+# Abacus 0.2.1
 
 Abacus is a desktop-style calculator that runs entirely in the browser: standard,
 scientific and programmer modes, history, memory and 12 themes, including white
@@ -9,7 +9,7 @@ no account, no telemetry.
 
 ## GitHub Pages
 
-The web app is also published at https://regulusanon.github.io/Abacus/ (Abacus 0.2.0).
+The web app is also published at https://regulusanon.github.io/Abacus/ (Abacus 0.2.1).
 Open it directly in a browser; no install or launcher is needed. The same site includes a
 [Readmes](https://regulusanon.github.io/Abacus/readmes/) section with documentation in
 English, Portuguese (Brazil), Español, Français and Русский.
@@ -19,9 +19,11 @@ English, Portuguese (Brazil), Español, Français and Русский.
 - `calculator-pro/` — web app: `index.html`, `styles.css`, `app.js`, engines,
   `launcher.py`, tests and the project README.
 - `calculator-tauri/` — native Tauri 2 desktop build (Rust + WebView2) with the same
-  frontend and the same 77-test suite.
+  frontend, copied from `calculator-pro/`.
+- `tests-ui/` — browser tests that press the keys and read the display.
 - `Abacus.spec` — PyInstaller specification for the Windows launcher.
-- `release/` — finalized 0.2.0 Windows artifacts and checksums.
+- `release/` — Windows artifacts and checksums. They are still the 0.2.0 build,
+  without the 0.2.1 corrections, until a new release is published.
 
 ## Run the packaged version
 
@@ -68,19 +70,23 @@ so SmartScreen may warn.
 ## Features
 
 - **Standard** — `+ - × ÷`, percent with Windows semantics, `±`, backspace, CE/C,
-  memory keys (MC, MR, MS, M+), and repeating `=`.
+  memory keys (MC, MR, M+, M-, MS), and repeating `=`.
 - **Scientific** — parentheses, exponent, `sin`/`cos`/`tan` in DEG/RAD/GRAD,
   `log`, `ln`, square root, `x²`, `1/x`, `|x|`, factorial, `π`, `asin`, `acos`,
   `atan`, percent and backspace.
 - **Programmer** — HEX/DEC/OCT/BIN input, 8/16/32/64-bit word size, bitwise
-  `and`/`or`/`xor`/`not`, left/right shifts, and truncating division.
+  `and`/`or`/`xor`/`not`, left/right shifts, and truncating division. Changing the base
+  converts the number.
+- **Date, resolution and measurements** — days between dates, screen aspect and PPI,
+  and unit conversion in 12 categories.
+- **Languages** — 18, with each language's number separators.
 - **History** — the last 100 calculations, saved in the browser; click an entry to
   restore it, or clear the panel.
 - **Theme** — 12 themes: light, dark, Olympus, Hades, Nimbus, Aegean, Verde, Rosa,
   Dourado, Cobre, Ametista and Slate. Olympus and Hades use CSS marble veins and
   flecks; the choice is remembered between visits.
 - **Keyboard** — digits, `.`, `+ - * /`, `^`, `%`, `(`, `)`, `!`, `Enter`/`=`,
-  `Backspace`, `Esc`.
+  `Backspace`, `Delete` (CE), `Esc`, and `A`–`F` in HEX. `,` also types the decimal point.
 - **Responsive** — works from 320 px wide up to desktop sizes.
 - **Icon** — the three-stick abacus in `favicon.svg`, used by the browser tab and
   the module rail.
@@ -90,8 +96,10 @@ so SmartScreen may warn.
 - 200 + 10% = 220; 200 - 10% = 180; a standalone 50% = 0.5.
 - 2 + 3 × 4 = 14; parentheses override precedence.
 - Programmer division truncates toward zero, and results are masked to the word size
-  (255 + 1 in 8-bit mode is 0).
-- 15 digits per number entry.
+  (255 + 1 in 8-bit mode is 0). Values are shown unsigned: -5 in 8 bits is 251.
+- `±`, `√`, `|x|` and `x²` act on the last number or parenthesis: `5 ± x²` is 25.
+- A second `=` repeats the last operation; open parentheses close on their own.
+- 15 digits per number entry, kept exactly in the result.
 - History lives in `localStorage` under `abacus.history.v1`, per browser/profile.
   The old `calculator-pro.*` keys are read once and migrated.
 - Everything is local: no network requests.
@@ -103,18 +111,24 @@ Requires Python 3.14 with PyInstaller and Node.js for the web tests.
 ```
 cd calculator-pro
 node --test
+cd ../tests-ui
+npm install
+npx playwright install chromium
+npm test
 cd ..
+python3 scripts/build-pages.py
 python3 -m PyInstaller Abacus.spec --noconfirm --clean --distpath dist --workpath build-abacus
 ```
 
 Output: `dist/Abacus.exe`. For the native build, see the Tauri section above.
 
-The 77-test suite covers the engine, programmer engine, conversions, i18n, modules,
-themes, naming/storage and the app shell.
+`calculator-pro/` is the only source of the app: `scripts/build-pages.py` copies it to
+`docs/` and to the Tauri frontend. The unit tests cover the engines, the keypad logic,
+conversions, translations and themes; the browser tests use the real page.
 
 ## Known limitations
 
-- No unit conversions, financial functions, or expression editing (backspace and CE only).
+- No financial functions or free expression editing (backspace and CE only).
 - Programmer mode has no memory keys.
 - History is per browser/profile; clearing site data clears it.
 - The exe is not code-signed and there is no auto-update, so SmartScreen or antivirus may warn.

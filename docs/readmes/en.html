@@ -16,17 +16,17 @@
     </nav>
   </header>
   <main>
-    <p class="kicker">Abacus 0.2.0 · Readmes</p>
+    <p class="kicker">Abacus 0.2.1 · Readmes</p>
     <h1>English</h1>
     <p class="lead">Abacus documentation in English.</p>
     <article class="readme">
-<h1>Abacus 0.2.0</h1>
+<h1>Abacus 0.2.1</h1>
 <p>Abacus is a desktop-style calculator that runs entirely in the browser: standard, scientific and programmer modes, history, memory and 12 themes, including white marble Olympus and black marble Hades. No build step, no server, no dependencies, no account, no telemetry.</p>
 <p><strong>Powered by Pantheon Corp</strong></p>
 <h2>GitHub Pages</h2>
-<p>The web app is also published at https://regulusanon.github.io/Abacus/ (Abacus 0.2.0). Open it directly in a browser; no install or launcher is needed. The same site includes a <a href="https://regulusanon.github.io/Abacus/readmes/">Readmes</a> section with documentation in English, Portuguese (Brazil), Español, Français and Русский.</p>
+<p>The web app is also published at https://regulusanon.github.io/Abacus/ (Abacus 0.2.1). Open it directly in a browser; no install or launcher is needed. The same site includes a <a href="https://regulusanon.github.io/Abacus/readmes/">Readmes</a> section with documentation in English, Portuguese (Brazil), Español, Français and Русский.</p>
 <h2>Repository layout</h2>
-<ul><li><code>calculator-pro/</code> — web app: <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, engines, <code>launcher.py</code>, tests and the project README.</li><li><code>calculator-tauri/</code> — native Tauri 2 desktop build (Rust + WebView2) with the same frontend and the same 77-test suite.</li><li><code>Abacus.spec</code> — PyInstaller specification for the Windows launcher.</li><li><code>release/</code> — finalized 0.2.0 Windows artifacts and checksums.</li></ul>
+<ul><li><code>calculator-pro/</code> — web app: <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, engines, <code>launcher.py</code>, tests and the project README.</li><li><code>calculator-tauri/</code> — native Tauri 2 desktop build (Rust + WebView2) with the same frontend, copied from <code>calculator-pro/</code>.</li><li><code>tests-ui/</code> — browser tests that press the keys and read the display.</li><li><code>Abacus.spec</code> — PyInstaller specification for the Windows launcher.</li><li><code>release/</code> — Windows artifacts and checksums. They are still the 0.2.0 build, without the 0.2.1 corrections, until a new release is published.</li></ul>
 <h2>Run the packaged version</h2>
 <ol><li>Extract <code>release/Abacus-0.2.0-win64.zip</code> anywhere on Windows 10/11.</li><li>Double-click <code>Abacus.exe</code>.</li><li>The app opens in your default browser.</li></ol>
 <p>The exe is a launcher: on first run (and whenever the bundled version changes) it copies the app to <code>%LOCALAPPDATA%\Abacus</code> and opens <code>file:///.../index.html</code>. It then exits; the app stays on disk and keeps working without the exe.</p>
@@ -42,19 +42,24 @@
 cargo build --release</code></pre>
 <p>Output: <code>src-tauri/target/release/abacus.exe</code>. Requirements: Windows 10/11 with WebView2 (included in Windows 11) and a Rust toolchain. The exe is not code-signed, so SmartScreen may warn.</p>
 <h2>Features</h2>
-<ul><li><strong>Standard</strong> — <code>+ - × ÷</code>, percent with Windows semantics, <code>±</code>, backspace, CE/C, memory keys (MC, MR, MS, M+), and repeating <code>=</code>.</li><li><strong>Scientific</strong> — parentheses, exponent, <code>sin</code>/<code>cos</code>/<code>tan</code> in DEG/RAD/GRAD, <code>log</code>, <code>ln</code>, square root, <code>x²</code>, <code>1/x</code>, <code>|x|</code>, factorial, <code>π</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, percent and backspace.</li><li><strong>Programmer</strong> — HEX/DEC/OCT/BIN input, 8/16/32/64-bit word size, bitwise <code>and</code>/<code>or</code>/<code>xor</code>/<code>not</code>, left/right shifts, and truncating division.</li><li><strong>History</strong> — the last 100 calculations, saved in the browser; click an entry to restore it, or clear the panel.</li><li><strong>Theme</strong> — 12 themes: light, dark, Olympus, Hades, Nimbus, Aegean, Verde, Rosa, Dourado, Cobre, Ametista and Slate. Olympus and Hades use CSS marble veins and flecks; the choice is remembered between visits.</li><li><strong>Keyboard</strong> — digits, <code>.</code>, <code>+ - * /</code>, <code>^</code>, <code>%</code>, <code>(</code>, <code>)</code>, <code>!</code>, <code>Enter</code>/<code>=</code>, <code>Backspace</code>, <code>Esc</code>.</li><li><strong>Responsive</strong> — works from 320 px wide up to desktop sizes.</li><li><strong>Icon</strong> — the three-stick abacus in <code>favicon.svg</code>, used by the browser tab and the module rail.</li></ul>
+<ul><li><strong>Standard</strong> — <code>+ - × ÷</code>, percent with Windows semantics, <code>±</code>, backspace, CE/C, memory keys (MC, MR, M+, M-, MS), and repeating <code>=</code>.</li><li><strong>Scientific</strong> — parentheses, exponent, <code>sin</code>/<code>cos</code>/<code>tan</code> in DEG/RAD/GRAD, <code>log</code>, <code>ln</code>, square root, <code>x²</code>, <code>1/x</code>, <code>|x|</code>, factorial, <code>π</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, percent and backspace.</li><li><strong>Programmer</strong> — HEX/DEC/OCT/BIN input, 8/16/32/64-bit word size, bitwise <code>and</code>/<code>or</code>/<code>xor</code>/<code>not</code>, left/right shifts, and truncating division. Changing the base converts the number.</li><li><strong>Date, resolution and measurements</strong> — days between dates, screen aspect and PPI, and unit conversion in 12 categories.</li><li><strong>Languages</strong> — 18, with each language&#x27;s number separators.</li><li><strong>History</strong> — the last 100 calculations, saved in the browser; click an entry to restore it, or clear the panel.</li><li><strong>Theme</strong> — 12 themes: light, dark, Olympus, Hades, Nimbus, Aegean, Verde, Rosa, Dourado, Cobre, Ametista and Slate. Olympus and Hades use CSS marble veins and flecks; the choice is remembered between visits.</li><li><strong>Keyboard</strong> — digits, <code>.</code>, <code>+ - * /</code>, <code>^</code>, <code>%</code>, <code>(</code>, <code>)</code>, <code>!</code>, <code>Enter</code>/<code>=</code>, <code>Backspace</code>, <code>Delete</code> (CE), <code>Esc</code>, and <code>A</code>–<code>F</code> in HEX. <code>,</code> also types the decimal point.</li><li><strong>Responsive</strong> — works from 320 px wide up to desktop sizes.</li><li><strong>Icon</strong> — the three-stick abacus in <code>favicon.svg</code>, used by the browser tab and the module rail.</li></ul>
 <h2>Behavior notes</h2>
-<ul><li>200 + 10% = 220; 200 - 10% = 180; a standalone 50% = 0.5.</li><li>2 + 3 × 4 = 14; parentheses override precedence.</li><li>Programmer division truncates toward zero, and results are masked to the word size (255 + 1 in 8-bit mode is 0).</li><li>15 digits per number entry.</li><li>History lives in <code>localStorage</code> under <code>abacus.history.v1</code>, per browser/profile. The old <code>calculator-pro.*</code> keys are read once and migrated.</li><li>Everything is local: no network requests.</li></ul>
+<ul><li>200 + 10% = 220; 200 - 10% = 180; a standalone 50% = 0.5.</li><li>2 + 3 × 4 = 14; parentheses override precedence.</li><li>Programmer division truncates toward zero, and results are masked to the word size (255 + 1 in 8-bit mode is 0). Values are shown unsigned: -5 in 8 bits is 251.</li><li><code>±</code>, <code>√</code>, <code>|x|</code> and <code>x²</code> act on the last number or parenthesis: <code>5 ± x²</code> is 25.</li><li>A second <code>=</code> repeats the last operation; open parentheses close on their own.</li><li>15 digits per number entry, kept exactly in the result.</li><li>History lives in <code>localStorage</code> under <code>abacus.history.v1</code>, per browser/profile. The old <code>calculator-pro.*</code> keys are read once and migrated.</li><li>Everything is local: no network requests.</li></ul>
 <h2>Rebuild from source</h2>
 <p>Requires Python 3.14 with PyInstaller and Node.js for the web tests.</p>
 <pre><code>cd calculator-pro
 node --test
+cd ../tests-ui
+npm install
+npx playwright install chromium
+npm test
 cd ..
+python3 scripts/build-pages.py
 python3 -m PyInstaller Abacus.spec --noconfirm --clean --distpath dist --workpath build-abacus</code></pre>
 <p>Output: <code>dist/Abacus.exe</code>. For the native build, see the Tauri section above.</p>
-<p>The 77-test suite covers the engine, programmer engine, conversions, i18n, modules, themes, naming/storage and the app shell.</p>
+<p><code>calculator-pro/</code> is the only source of the app: <code>scripts/build-pages.py</code> copies it to <code>docs/</code> and to the Tauri frontend. The unit tests cover the engines, the keypad logic, conversions, translations and themes; the browser tests use the real page.</p>
 <h2>Known limitations</h2>
-<ul><li>No unit conversions, financial functions, or expression editing (backspace and CE only).</li><li>Programmer mode has no memory keys.</li><li>History is per browser/profile; clearing site data clears it.</li><li>The exe is not code-signed and there is no auto-update, so SmartScreen or antivirus may warn.</li><li>In a very short browser window the keypad needs scrolling.</li></ul>
+<ul><li>No financial functions or free expression editing (backspace and CE only).</li><li>Programmer mode has no memory keys.</li><li>History is per browser/profile; clearing site data clears it.</li><li>The exe is not code-signed and there is no auto-update, so SmartScreen or antivirus may warn.</li><li>In a very short browser window the keypad needs scrolling.</li></ul>
     </article>
   </main>
   <footer class="footer">

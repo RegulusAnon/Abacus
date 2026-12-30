@@ -1,11 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+# Only the files the page loads; tests and the launcher source stay out of the exe.
+APP_FILES = [
+    'index.html', 'styles.css', 'favicon.svg', 'app.js', 'calculator.js', 'engine.js',
+    'programmer.js', 'modules.js', 'conversions.js', 'i18n.js',
+]
+
 
 a = Analysis(
     ['calculator-pro/launcher.py'],
     pathex=[],
     binaries=[],
-    datas=[('calculator-pro', 'calculator-pro')],
+    datas=[('calculator-pro/' + name, 'calculator-pro') for name in APP_FILES],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

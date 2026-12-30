@@ -1,7 +1,5 @@
 'use strict';
 
-const ENGINE = window.CalcEngine;
-const PROGRAMMER = window.ProgrammerEngine;
 const MODULES = window.CalculatorModules;
 
 const valueEl = document.getElementById('value');
@@ -51,7 +49,7 @@ const settingsLanguage = document.getElementById('settingsLanguage');
 const settingsTheme = document.getElementById('settingsTheme');
 const settingsVersion = document.getElementById('settingsVersion');
 const footerVersion = document.getElementById('footerVersion');
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.2.1';
 const STORAGE_KEYS = {
   history: 'abacus.history.v1',
   theme: 'abacus.theme',
@@ -62,20 +60,10 @@ const LEGACY_STORAGE_KEYS = {
   theme: 'calculator-pro.theme',
   language: 'calculator-pro.language'
 };
-const state = {
-  mode: 'standard',
-  expr: '',
-  justEvaluated: false,
-  lastExpression: '',
-  error: null,
-  memory: 0,
-  hasMemory: false,
-  angleMode: 'DEG',
-  base: 10,
-  wordSize: 32,
-  history: [],
-  theme: 'dark'
-};
+const calculator = window.Calculator.create();
+const state = calculator.state;
+let theme = 'dark';
+let separators = { decimal: '.', group: ',' };
 
 const THEME_ORDER = ['light', 'dark', 'olympus', 'hades', 'nimbus', 'aegean', 'verde', 'rosa', 'dourado', 'cobre', 'ametista', 'slate'];
 const THEME_NAMES = {
@@ -93,9 +81,13 @@ const THEME_NAMES = {
   slate: 'Slate'
 };
 
-const OPERATOR_END = /(\+|-|\*|\/|\^|<<|>>|and|or|xor|not)$/;
-const NUMBER_END = /(\d+\.?\d*(?:[eE][+-]?\d+)?)$/;
-const OPERATOR_CHARS = /[+\-*/^]$/;
+// Engine messages and their translation keys. Anything else is an invalid expression.
+const ERROR_KEYS = {
+  'Cannot divide by zero': 'error.divide',
+  'Domain error': 'error.domain',
+  'Result out of range': 'error.range',
+  'Number too large': 'error.range'
+};
 
 function key(label, action, value, options) {
   return Object.assign({
@@ -109,7 +101,7 @@ function key(label, action, value, options) {
 }
 
 const STANDARD_ROWS = [
-  [key('C', 'clear'), key('CE', 'ce'), key('⌫', 'backspace', { aria: 'Backspace' }), key('÷', 'op', '/')],
+  [key('C', 'clear'), key('CE', 'ce'), key('⌫', 'backspace', null, { ariaKey: 'aria.backspace' }), key('÷', 'op', '/')],
   [key('7', 'digit', '7'), key('8', 'digit', '8'), key('9', 'digit', '9'), key('×', 'op', '*')],
   [key('4', 'digit', '4'), key('5', 'digit', '5'), key('6', 'digit', '6'), key('−', 'op', '-')],
   [key('1', 'digit', '1'), key('2', 'digit', '2'), key('3', 'digit', '3'), key('+', 'op', '+')],
@@ -121,7 +113,7 @@ const SCIENTIFIC_FUNCTIONS = [
   [key('sin', 'func', 'sin'), key('cos', 'func', 'cos'), key('tan', 'func', 'tan'), key('log', 'func', 'log'), key('ln', 'func', 'ln')],
   [key('√', 'func', 'sqrt'), key('x²', 'func', 'square'), key('1/x', 'func', 'reciprocal'), key('|x|', 'func', 'abs'), key('!', 'func', 'factorial')],
   [key('asin', 'func', 'asin'), key('acos', 'func', 'acos'), key('atan', 'func', 'atan'), key('π', 'pi'), key('^', 'op', '^')],
-  [key('(', 'lp'), key(')', 'rp'), key('±', 'sign'), key('%', 'percent'), key('⌫', 'backspace', { aria: 'Backspace' })]
+  [key('(', 'lp'), key(')', 'rp'), key('±', 'sign'), key('%', 'percent'), key('⌫', 'backspace', null, { ariaKey: 'aria.backspace' })]
 ];
 
 const SCIENTIFIC_ROWS = [
@@ -141,9 +133,9 @@ const PROGRAMMER_WORD_ROWS = [
 ];
 
 const PROGRAMMER_FUNCTIONS = [
-  [key('AND', 'op', 'and'), key('OR', 'op', 'or'), key('XOR', 'op', 'xor'), key('NOT', 'not')],
-  [key('<<', 'op', '<<'), key('>>', 'op', '>>'), key('^', 'op', '^'), key('C', 'clear')],
-  [key('(', 'lp'), key(')', 'rp'), key('±', 'sign'), key('⌫', 'backspace', { aria: 'Backspace' })]
+  [key('AND', 'op', 'and'), key('OR', 'op', 'or'), key('XOR', 'op', 'xor'), key('NOT', 'not'), key('^', 'op', '^')],
+  [key('<<', 'op', '<<'), key('>>', 'op', '>>'), key('(', 'lp'), key(')', 'rp'), key('±', 'sign')],
+  [key('C', 'clear', null, { span: 2 }), key('CE', 'ce'), key('⌫', 'backspace', null, { ariaKey: 'aria.backspace', span: 2 })]
 ];
 
 const PROGRAMMER_DIGIT_ROWS = [
@@ -162,7 +154,8 @@ function buildGrid(container, rows) {
       button.type = 'button';
       button.className = 'key';
       button.textContent = item.label;
-      button.setAttribute('aria-label', item.aria);
+      if (item.ariaKey) button.dataset.i18nAria = item.ariaKey;
+      else button.setAttribute('aria-label', item.aria);
       button.dataset.action = item.action;
       if (item.value !== undefined && item.value !== null) button.dataset.value = item.value;
       if (item.digit) button.dataset.digit = item.digit;
@@ -196,74 +189,28 @@ function buildPads() {
   buildGrid(document.querySelector('[data-pad="programmer"]'), PROGRAMMER_DIGIT_ROWS);
 }
 
-function pretty(expression, mode) {
-  let text = expression.replace(/\*/g, '×').replace(/\//g, '÷');
-  if (mode === 'programmer') {
-    text = text.replace(/\band\b/g, 'AND').replace(/\bor\b/g, 'OR')
-      .replace(/\bxor\b/g, 'XOR').replace(/\bnot\b/g, 'NOT');
+// The engines always write 1,234.5. People read it with their language's separators.
+function updateSeparators() {
+  separators = { decimal: '.', group: ',' };
+  try {
+    const parts = new Intl.NumberFormat(I18n.current + '-u-nu-latn', { useGrouping: 'always' }).formatToParts(1234567.5);
+    const decimal = parts.find((part) => part.type === 'decimal').value;
+    const group = parts.find((part) => part.type === 'group').value;
+    if (decimal === ',') separators = { decimal, group };
+  } catch (error) {
+    // Keep the default separators.
   }
-  return text;
 }
 
-function parenthesesOpen(expression) {
-  let depth = 0;
-  for (const ch of expression) {
-    if (ch === '(') depth++;
-    else if (ch === ')') depth--;
-  }
-  return depth;
-}
-
-function evaluateExpression(expression) {
-  if (state.mode === 'programmer') {
-    if (expression.trim() === '') return { ok: true, text: '0', value: 0n };
-    const result = PROGRAMMER.evaluate(expression, state.base, state.wordSize);
-    if (!result.ok) return { ok: false, error: result.error };
-    return {
-      ok: true,
-      value: result.value,
-      text: PROGRAMMER.formatValue(result.value, state.base)
-    };
-  }
-
-  if (expression.trim() === '') return { ok: true, text: '0', value: 0 };
-  const result = ENGINE.evaluate(expression, state.angleMode);
-  if (!result.ok) return { ok: false, error: result.error };
-  return { ok: true, value: result.value, text: ENGINE.formatResult(result.value) };
-}
-
-function fallbackText() {
-  let candidate = state.expr;
-
-  for (let attempt = 0; attempt < 6; attempt++) {
-    if (candidate.trim() === '') return '0';
-    const result = evaluateExpression(candidate);
-    if (result.ok) return result.text;
-
-    const next = candidate.replace(OPERATOR_END, '');
-    if (next === candidate) break;
-    candidate = next;
-  }
-
-  const match = state.expr.match(NUMBER_END);
-  if (!match) return '0';
-
-  if (state.mode === 'programmer') {
-    try {
-      return PROGRAMMER.formatValue(BigInt(match[1]), state.base);
-    } catch (error) {
-      return '0';
-    }
-  }
-
-  return ENGINE.formatResult(Number(match[1]));
+function localizeNumber(text) {
+  return text.replace(/[.,]/g, (character) => (character === '.' ? separators.decimal : separators.group));
 }
 
 function displayText() {
-  if (state.error) return state.error;
-  const result = evaluateExpression(state.expr);
-  if (result.ok) return result.text;
-  return fallbackText();
+  const shown = calculator.display();
+  if (shown.error) return I18n.t(ERROR_KEYS[shown.error] || 'error.invalid');
+  if (state.mode === 'programmer' && state.base === 2) return shown.text.replace(/\B(?=(\d{4})+$)/g, ' ');
+  return localizeNumber(shown.text);
 }
 
 function baseName(base) {
@@ -271,6 +218,7 @@ function baseName(base) {
 }
 
 function render() {
+  document.body.dataset.mode = state.mode;
   const isModule = state.mode === 'date' || state.mode === 'resolution' || state.mode === 'conversion';
   document.getElementById('standardPanel').classList.toggle('is-hidden', state.mode !== 'standard');
   document.getElementById('scientificPanel').classList.toggle('is-hidden', state.mode !== 'scientific');
@@ -281,7 +229,10 @@ function render() {
   calculatorDisplay.classList.toggle('is-hidden', isModule);
 
   document.querySelectorAll('[data-mode]').forEach((button) => {
-    button.classList.toggle('is-active', button.dataset.mode === state.mode);
+    const active = button.dataset.mode === state.mode;
+    button.classList.toggle('is-active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
   });
 
   memoryBar.classList.toggle('is-hidden', isModule || state.mode === 'programmer');
@@ -292,11 +243,12 @@ function render() {
   if (state.mode === 'scientific') angleIndicator.textContent = state.angleMode;
   if (state.mode === 'programmer') baseIndicator.textContent = baseName(state.base);
 
-  document.querySelectorAll('[data-pad="base"] button').forEach((button) => {
-    button.classList.toggle('is-active', Number(button.dataset.value) === state.base);
-  });
-  document.querySelectorAll('[data-pad="word"] button').forEach((button) => {
-    button.classList.toggle('is-active', Number(button.dataset.value) === state.wordSize);
+  [['base', state.base], ['word', state.wordSize]].forEach(([pad, current]) => {
+    document.querySelectorAll(`[data-pad="${pad}"] button`).forEach((button) => {
+      const active = Number(button.dataset.value) === current;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
   });
 
   document.querySelectorAll('[data-pad="programmer"] [data-digit]').forEach((button) => {
@@ -307,377 +259,26 @@ function render() {
   valueEl.textContent = text;
   valueEl.classList.toggle('is-long', text.length > 12);
   valueEl.classList.toggle('is-very-long', text.length > 18);
+  valueEl.classList.toggle('is-wrapped', text.length > 24);
 
-  expressionEl.textContent = expressionLine();
-  syncThemeToggle();
+  expressionEl.textContent = localizeNumber(calculator.expression());
+  expressionEl.scrollLeft = expressionEl.scrollWidth;
+  document.querySelectorAll('[data-action="dot"]').forEach((button) => {
+    button.textContent = separators.decimal;
+    button.setAttribute('aria-label', separators.decimal);
+  });
 
   if (state.mode === 'resolution') requestAnimationFrame(drawPlane);
 }
 
-function expressionLine() {
-  if (state.lastExpression && state.justEvaluated) return state.lastExpression + ' =';
-  return pretty(state.expr, state.mode);
-}
-
-function resetExpression() {
-  state.expr = '';
-  state.justEvaluated = false;
-  state.lastExpression = '';
-  state.error = null;
-}
-
-function clearAll() {
-  resetExpression();
-  render();
-}
-
-function clearEntry() {
-  if (state.error) {
-    clearAll();
-    return;
-  }
-  const match = state.expr.match(NUMBER_END);
-  if (match) {
-    state.expr = state.expr.slice(0, match.index) + '0' + state.expr.slice(match.index + match[1].length);
-  } else if (state.expr.endsWith(')')) {
-    state.expr = '0';
-  } else {
-    state.expr = '0';
-  }
-  state.justEvaluated = false;
-  state.lastExpression = '';
-  render();
-}
-
-function inputDigit(digit) {
-  if (state.error) resetExpression();
-  if (state.justEvaluated) {
-    state.expr = digit;
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  } else if (state.expr === '0') {
-    state.expr = digit;
-  } else if (state.expr === '-0') {
-    state.expr = '-' + digit;
-  } else {
-    const match = state.expr.match(NUMBER_END);
-    const current = match ? match[1] : '';
-    if (current.replace(/\./g, '').length >= 15) return;
-    state.expr += digit;
-  }
-  render();
-}
-
-function inputDot() {
-  if (state.error) resetExpression();
-  if (state.justEvaluated) {
-    state.expr = '0.';
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  } else {
-    const match = state.expr.match(/(\d*\.?\d*)$/);
-    const current = match ? match[1] : '';
-    if (current.includes('.')) return;
-    if (current === '') {
-      if (state.expr === '' || /[+\-*/^(]$/.test(state.expr)) state.expr += '0.';
-    } else {
-      state.expr += '.';
-    }
-  }
-  render();
-}
-
-function inputOperator(value) {
-  if (state.error) return;
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  let expression = state.expr;
-  if (value === 'and' || value === 'or' || value === 'xor' || value === 'not') {
-    value = ' ' + value + ' ';
-  }
-  if (expression === '') expression = '0';
-  if (OPERATOR_END.test(expression)) {
-    expression = expression.replace(OPERATOR_END, value);
-  } else {
-    expression += value;
-  }
-  state.expr = expression;
-  render();
-}
-
-function inputOpenParen() {
-  if (state.error) resetExpression();
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  const prefix = /[0-9.)]$/.test(state.expr) || /[!%]$/.test(state.expr) ? '*' : '';
-  state.expr += prefix + '(';
-  render();
-}
-
-function inputCloseParen() {
-  if (state.error) return;
-  if (parenthesesOpen(state.expr) <= 0) return;
-  if (OPERATOR_END.test(state.expr)) return;
-  state.expr += ')';
-  render();
-}
-
-function inputFunction(name) {
-  if (state.error) resetExpression();
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  const prefix = /[0-9.)]$/.test(state.expr) || /[!%]$/.test(state.expr) ? '*' : '';
-  state.expr += prefix + name + '(';
-  render();
-}
-
-function inputPi() {
-  if (state.error) resetExpression();
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  const prefix = /[0-9.)]$/.test(state.expr) || /[!%]$/.test(state.expr) ? '*' : '';
-  state.expr += prefix + 'pi';
-  render();
-}
-
-function inputFactorial() {
-  if (state.error) resetExpression();
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  if (!/[\d.)]$/.test(state.expr) && !/[!%]$/.test(state.expr)) return;
-  state.expr += '!';
-  render();
-}
-
-function trailingNumber(expression) {
-  const match = expression.match(NUMBER_END);
-  if (!match) return null;
-
-  let start = match.index;
-  const before = expression.slice(0, start);
-  if (before.endsWith('-') && (before.length === 1 || /[+\-*/^(]$/.test(before.slice(0, -1)))) {
-    start -= 1;
-  }
-
-  return { text: expression.slice(start), start };
-}
-
-function wrapTrailing(open, close) {
-  if (state.error) return;
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  const expression = state.expr;
-  if (expression.endsWith(')')) {
-    state.expr = open + expression + close;
-    return;
-  }
-  const match = trailingNumber(expression);
-  if (match) {
-    state.expr = expression.slice(0, match.start) + open + match.text + close;
-    return;
-  }
-  state.expr = open + expression + close;
-}
-
-function inputNot() {
-  if (state.error) resetExpression();
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  state.expr = 'not(' + (state.expr || '0') + ')';
-  render();
-}
-
-function inputSquare() {
-  if (state.error) return;
-  if (!/[\d.)]$/.test(state.expr) && !/[!%]$/.test(state.expr)) return;
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  state.expr += '^2';
-  render();
-}
-
-function inputReciprocal() {
-  if (state.error) return;
-  if (!/[\d.)]$/.test(state.expr) && !/[!%]$/.test(state.expr)) return;
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  state.expr += '^-1';
-  render();
-}
-
-function inputAbs() {
-  wrapTrailing('abs(', ')');
-}
-
-function inputSqrt() {
-  wrapTrailing('sqrt(', ')');
-}
-
-function inputPercent() {
-  if (state.error) return;
-  if (state.justEvaluated) {
-    state.justEvaluated = false;
-    state.lastExpression = '';
-  }
-  const replaced = ENGINE.percentExpression(state.expr, state.angleMode);
-  state.expr = replaced === null ? state.expr + '%' : replaced;
-  render();
-}
-
-function inputSign() {
-  if (state.error) resetExpression();
-  const expression = state.expr;
-  const match = trailingNumber(expression);
-
-  if (match) {
-    if (match.text.startsWith('-')) {
-      state.expr = expression.slice(0, match.start - 1) + expression.slice(match.start);
-    } else {
-      state.expr = expression.slice(0, match.start) + '-' + match.text;
-    }
-  } else if (expression.endsWith(')')) {
-    state.expr = '-(' + expression + ')';
-  } else {
-    return;
-  }
-
-  state.justEvaluated = false;
-  state.lastExpression = '';
-  render();
-}
-
-function backspace() {
-  if (state.error) {
-    clearAll();
-    return;
-  }
-  let expression = state.expr;
-  const removable = ['<<', '>>', 'xor', 'and', 'or', 'not'];
-  const matched = removable.find((token) => expression.endsWith(token));
-  if (matched) expression = expression.slice(0, -matched.length);
-  else expression = expression.slice(0, -1);
-
-  state.expr = expression;
-  state.justEvaluated = false;
-  state.lastExpression = '';
-  render();
-}
-
-function equals() {
-  if (state.error) return;
-  if (state.expr.trim() === '') return;
-
-  const result = evaluateExpression(state.expr);
-  if (!result.ok) {
-    state.error = result.error;
-    render();
-    return;
-  }
-
-  const entry = {
-    expression: pretty(state.expr, state.mode),
-    result: result.text,
-    value: state.mode === 'programmer' ? result.value.toString(10) : ENGINE.formatRaw(result.value),
-    mode: state.mode,
-    base: state.base
-  };
-
-  state.history.unshift(entry);
-  if (state.history.length > 100) state.history.length = 100;
-  saveHistory();
-  renderHistory();
-
-  state.expr = state.mode === 'programmer' ? result.text : ENGINE.formatRaw(result.value);
-  state.lastExpression = entry.expression;
-  state.justEvaluated = true;
-  state.error = null;
-  render();
-}
-
-function currentValue() {
-  const result = evaluateExpression(state.expr);
-  return result.ok ? result.value : 0;
-}
-
-function memoryAction(action) {
-  if (state.mode === 'programmer') return;
-
-  if (action === 'MC') {
-    state.memory = 0;
-    state.hasMemory = false;
-  } else if (action === 'M+') {
-    state.memory += Number(currentValue());
-    state.hasMemory = state.memory !== 0;
-  } else if (action === 'M-') {
-    state.memory -= Number(currentValue());
-    state.hasMemory = state.memory !== 0;
-  } else if (action === 'MR') {
-    if (state.error) resetExpression();
-    if (state.justEvaluated) {
-      state.justEvaluated = false;
-      state.lastExpression = '';
-    }
-    const needsMultiply = /[0-9.)]$/.test(state.expr) || /[!%]$/.test(state.expr);
-    state.expr += (needsMultiply && state.expr !== '' ? '*' : '') + ENGINE.formatRaw(state.memory);
-  }
-  render();
-}
-
-function cycleAngle() {
-  const modes = ['DEG', 'RAD', 'GRAD'];
-  const index = modes.indexOf(state.angleMode);
-  state.angleMode = modes[(index + 1) % modes.length];
-  render();
-}
-
-function setBase(base) {
-  state.base = base;
-  render();
-}
-
-function setWordSize(size) {
-  state.wordSize = size;
-  render();
-}
-
 function setMode(mode) {
-  state.mode = mode;
-  state.expr = '';
-  state.justEvaluated = false;
-  state.lastExpression = '';
-  state.error = null;
+  calculator.setMode(mode);
+  if (mode === 'resolution') calculateResolution();
   render();
 }
 
 function loadEntry(entry) {
-  state.mode = entry.mode;
-  if (entry.mode === 'programmer') {
-    state.base = entry.base || 10;
-    state.expr = PROGRAMMER.formatValue(BigInt(entry.value), state.base);
-  } else {
-    state.expr = entry.value;
-  }
-  state.justEvaluated = true;
-  state.lastExpression = entry.expression;
-  state.error = null;
+  calculator.loadEntry(entry);
   render();
 }
 
@@ -705,15 +306,9 @@ function saveHistory() {
 
 function loadHistory() {
   const raw = readStored(STORAGE_KEYS.history, LEGACY_STORAGE_KEYS.history);
-  if (!raw) return;
-  try {
-    state.history = JSON.parse(raw);
-  } catch (error) {
-    state.history = [];
-  }
-  if (localStorage.getItem(STORAGE_KEYS.history) === null) {
-    writeStored(STORAGE_KEYS.history, raw);
-  }
+  if (raw === null) return;
+  state.history = window.Calculator.parseHistory(raw);
+  saveHistory();
 }
 
 function renderHistory() {
@@ -728,11 +323,11 @@ function renderHistory() {
 
     const expression = document.createElement('span');
     expression.className = 'history__expr';
-    expression.textContent = entry.expression + ' =';
+    expression.textContent = localizeNumber(entry.expression) + ' =';
 
     const result = document.createElement('span');
     result.className = 'history__result';
-    result.textContent = entry.result;
+    result.textContent = localizeNumber(entry.result);
 
     button.append(expression, result);
     button.addEventListener('click', () => loadEntry(entry));
@@ -742,107 +337,74 @@ function renderHistory() {
 }
 
 function syncThemeToggle() {
-  if (state.theme === 'light' || state.theme === 'dark') {
-    themeToggle.textContent = state.theme === 'dark' ? I18n.t('theme.actionLight') : I18n.t('theme.actionDark');
-  } else {
-    themeToggle.textContent = `Theme: ${THEME_NAMES[state.theme] || state.theme}`;
-  }
+  const name = theme === 'light' || theme === 'dark' ? I18n.t('theme.' + theme) : THEME_NAMES[theme];
+  themeToggle.textContent = I18n.t('settings.theme') + ': ' + name;
 }
 
-function applyTheme() {
-  document.documentElement.dataset.theme = state.theme;
+function setTheme(next) {
+  theme = next;
+  document.documentElement.dataset.theme = theme;
+  settingsTheme.value = theme;
   syncThemeToggle();
+  if (state.mode === 'resolution') drawPlane();
+}
+
+function chooseTheme(next) {
+  setTheme(next);
+  writeStored(STORAGE_KEYS.theme, theme);
 }
 
 function toggleTheme() {
-  const current = THEME_ORDER.indexOf(state.theme);
-  state.theme = THEME_ORDER[current >= 0 ? (current + 1) % THEME_ORDER.length : 0];
-  try {
-    writeStored(STORAGE_KEYS.theme, state.theme);
-  } catch (error) {
-    // Theme still applies for this session.
-  }
-  applyTheme();
-  render();
+  chooseTheme(THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length]);
 }
 
 function handleAction(action, value) {
-  switch (action) {
-    case 'digit': return inputDigit(value);
-    case 'dot': return inputDot();
-    case 'op': return inputOperator(value);
-    case 'equals': return equals();
-    case 'clear': return clearAll();
-    case 'ce': return clearEntry();
-    case 'backspace': return backspace();
-    case 'sign': return inputSign();
-    case 'percent': return inputPercent();
-    case 'func':
-      if (value === 'factorial') return inputFactorial();
-      if (value === 'sqrt') return inputSqrt();
-      if (value === 'square') return inputSquare();
-      if (value === 'reciprocal') return inputReciprocal();
-      if (value === 'abs') return inputAbs();
-      return inputFunction(value);
-    case 'lp': return inputOpenParen();
-    case 'rp': return inputCloseParen();
-    case 'pi': return inputPi();
-    case 'not': return inputNot();
-    case 'angle': return cycleAngle();
-    case 'memory': return memoryAction(value);
-    case 'base': return setBase(Number(value));
-    case 'word': return setWordSize(Number(value));
-    default: return;
+  const newest = state.history[0];
+  calculator.press(action, value);
+  if (state.history[0] !== newest) {
+    saveHistory();
+    renderHistory();
   }
+  render();
 }
 
-function handleKey(event) {
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key === 'Escape' && settingsPanel && !settingsPanel.classList.contains('is-hidden')) return;
-  if (event.key === 'Escape' && settingsPanel && !settingsPanel.classList.contains('is-hidden')) return;
-  if (event.target.closest('input, select, textarea, .rail')) return;
-  const keyName = event.key;
+// Each key maps to the same action as its button.
+const KEYBOARD = {
+  '.': ['dot'],
+  ',': ['dot'],
+  '+': ['op', '+'],
+  '-': ['op', '-'],
+  '*': ['op', '*'],
+  '/': ['op', '/'],
+  '^': ['op', '^'],
+  '%': ['percent'],
+  '(': ['lp'],
+  ')': ['rp'],
+  '!': ['func', 'factorial'],
+  '=': ['equals'],
+  Enter: ['equals'],
+  Backspace: ['backspace'],
+  Delete: ['ce'],
+  Escape: ['clear']
+};
 
-  if (/^[0-9]$/.test(keyName)) {
-    inputDigit(keyName);
-    event.preventDefault();
-  } else if (keyName === '.') {
-    inputDot();
-    event.preventDefault();
-  } else if (keyName === '+' || keyName === '-') {
-    inputOperator(keyName);
-    event.preventDefault();
-  } else if (keyName === '*') {
-    inputOperator('*');
-    event.preventDefault();
-  } else if (keyName === '/') {
-    inputOperator('/');
-    event.preventDefault();
-  } else if (keyName === '^') {
-    inputOperator('^');
-    event.preventDefault();
-  } else if (keyName === '%') {
-    inputPercent();
-    event.preventDefault();
-  } else if (keyName === '(') {
-    inputOpenParen();
-    event.preventDefault();
-  } else if (keyName === ')') {
-    inputCloseParen();
-    event.preventDefault();
-  } else if (keyName === '!') {
-    inputFactorial();
-    event.preventDefault();
-  } else if (keyName === 'Enter' || keyName === '=') {
-    equals();
-    event.preventDefault();
-  } else if (keyName === 'Backspace') {
-    backspace();
-    event.preventDefault();
-  } else if (keyName === 'Escape') {
-    clearAll();
-    event.preventDefault();
-  }
+function handleKey(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+  if (settingsOpen()) return;
+  if (event.key === 'Escape' && closePanels()) return;
+  if (event.target.closest('input, select, textarea, .rail')) return;
+  // Enter activates the focused button, as on any page.
+  if (event.key === 'Enter' && event.target.closest('button, a')) return;
+  if (state.mode === 'date' || state.mode === 'resolution' || state.mode === 'conversion') return;
+
+  const action = /^[0-9a-f]$/i.test(event.key) ? ['digit', event.key] : KEYBOARD[event.key];
+  if (!action) return;
+  event.preventDefault();
+  handleAction(action[0], action[1]);
+}
+
+function formatUnit(value, unit) {
+  return new Intl.NumberFormat(I18n.current + '-u-nu-latn', { style: 'unit', unit, unitDisplay: 'short' }).format(value);
 }
 
 function formatDuration(days) {
@@ -850,8 +412,8 @@ function formatDuration(days) {
   const weeks = Math.floor(absolute / 7);
   const rest = absolute % 7;
   const parts = [];
-  if (weeks > 0) parts.push(weeks + 'w');
-  if (rest > 0 || weeks === 0) parts.push(rest + 'd');
+  if (weeks > 0) parts.push(formatUnit(weeks, 'week'));
+  if (rest > 0 || weeks === 0) parts.push(formatUnit(rest, 'day'));
   return parts.join(' ');
 }
 
@@ -865,12 +427,12 @@ function calculateDateDiff() {
     dateDiffResult.textContent = I18n.t('date.diff.same');
     return;
   }
-  dateDiffResult.textContent = I18n.t('date.diff.result', { days: Math.abs(days), duration: formatDuration(days) });
+  dateDiffResult.textContent = I18n.t(Math.abs(days) === 1 ? 'date.diff.one' : 'date.diff.result', { days: Math.abs(days), duration: formatDuration(days) });
 }
 
 function calculateDateShift() {
   const days = Number(dateDays.value);
-  if (!dateBase.value || !Number.isFinite(days) || !Number.isInteger(days)) {
+  if (!dateBase.value || dateDays.value === '' || !Number.isFinite(days) || !Number.isInteger(days)) {
     dateShiftResult.textContent = I18n.t('date.shift.empty');
     return;
   }
@@ -880,17 +442,17 @@ function calculateDateShift() {
     return;
   }
   const sign = days > 0 ? '+' : '';
-  dateShiftResult.textContent = I18n.t('date.shift.result', { date: result, sign, days });
+  dateShiftResult.textContent = I18n.t(Math.abs(days) === 1 ? 'date.shift.one' : 'date.shift.result', { date: result, sign, days });
 }
 
 function renderResolutionFacts(info) {
   resolutionFacts.textContent = '';
   const rows = [
     [I18n.t('resolution.facts.aspect'), info.aspect],
-    [I18n.t('resolution.facts.megapixels'), info.megapixels.toFixed(2) + ' MP'],
+    [I18n.t('resolution.facts.megapixels'), localizeNumber(info.megapixels.toFixed(2)) + ' MP'],
     [I18n.t('resolution.facts.diagonal'), Math.round(info.diagonalPixels) + ' px']
   ];
-  rows.push([I18n.t('resolution.facts.ppi'), info.ppi === null ? I18n.t('resolution.facts.notProvided') : info.ppi.toFixed(1)]);
+  rows.push([I18n.t('resolution.facts.ppi'), info.ppi === null ? I18n.t('resolution.facts.notProvided') : localizeNumber(info.ppi.toFixed(1))]);
 
   rows.forEach(([label, value]) => {
     const item = document.createElement('li');
@@ -980,12 +542,37 @@ function drawPlane() {
   }
 }
 
+function syncRailLabel() {
+  const open = moduleRail.classList.contains('is-open');
+  railToggle.setAttribute('aria-label', I18n.t(open ? 'aria.closeModules' : 'aria.openModules'));
+}
+
 function setRailOpen(open) {
   moduleRail.classList.toggle('is-open', open);
   railToggle.dataset.state = open ? 'open' : 'closed';
   railToggle.setAttribute('aria-expanded', String(open));
-  railToggle.setAttribute('aria-label', open ? 'Close modules' : 'Open modules');
+  syncRailLabel();
   railBackdrop.classList.toggle('is-hidden', !open);
+}
+
+function setHistoryOpen(open) {
+  historyPanel.classList.toggle('is-open', open);
+  historyToggle.setAttribute('aria-expanded', String(open));
+}
+
+// Closes the topmost open panel and gives the focus back to its button.
+function closePanels() {
+  if (moduleRail.classList.contains('is-open')) {
+    setRailOpen(false);
+    railToggle.focus();
+    return true;
+  }
+  if (historyPanel.classList.contains('is-open')) {
+    setHistoryOpen(false);
+    historyToggle.focus();
+    return true;
+  }
+  return false;
 }
 
 function buildConverters() {
@@ -999,18 +586,18 @@ function buildConverters() {
 
     const title = document.createElement('h3');
     title.className = 'converter__title';
-    title.textContent = I18n.t('conversion.category.' + category.id);
     block.appendChild(title);
 
     const valueLabel = document.createElement('label');
     valueLabel.className = 'field';
+    const valueText = document.createElement('span');
+    valueText.className = 'conv-label';
     const value = document.createElement('input');
     value.type = 'number';
+    value.step = 'any';
     value.className = 'conv-value';
     value.value = '1';
-    value.setAttribute('aria-label', I18n.t('conversion.value') + ' — ' + title.textContent);
-    valueLabel.appendChild(document.createTextNode(I18n.t('conversion.value')));
-    valueLabel.appendChild(value);
+    valueLabel.append(valueText, value);
     block.appendChild(valueLabel);
 
     const row = document.createElement('div');
@@ -1028,8 +615,6 @@ function buildConverters() {
       if (index === 0) from.value = id;
       if (index === 1) to.value = id;
     });
-    if (ids.length > 1) to.value = ids[1];
-    else to.value = ids[0];
 
     const arrow = document.createElement('span');
     arrow.className = 'conv-arrow';
@@ -1046,11 +631,36 @@ function buildConverters() {
     conversionGrid.appendChild(block);
   });
 
+  localizeConverters();
+}
+
+// "month" and "year" are words; the other unit labels are international symbols.
+function unitLabel(category, id) {
+  if (id === 'month' || id === 'year') {
+    try {
+      return new Intl.DisplayNames(I18n.current, { type: 'dateTimeField' }).of(id);
+    } catch (error) {
+      // Fall through to the English label.
+    }
+  }
+  return category.units[id].label;
+}
+
+function localizeConverters() {
+  MEASUREMENTS.CONVERSIONS.forEach((category) => {
+    const block = conversionGrid.querySelector(`[data-converter="${category.id}"]`);
+    const name = I18n.t('conversion.category.' + category.id);
+    block.querySelector('.converter__title').textContent = name;
+    block.querySelector('.conv-label').textContent = I18n.t('conversion.value');
+    block.querySelectorAll('.conv-value, select').forEach((field) => field.setAttribute('aria-label', name));
+    block.querySelectorAll('option').forEach((option) => {
+      option.textContent = unitLabel(category, option.value);
+    });
+  });
   updateConverters();
 }
 
 function updateConverters() {
-  if (!conversionGrid) return;
   MEASUREMENTS.CONVERSIONS.forEach((category) => {
     const block = conversionGrid.querySelector(`[data-converter="${category.id}"]`);
     if (!block) return;
@@ -1060,22 +670,21 @@ function updateConverters() {
     const result = block.querySelector('.conv-result');
     if (!value || !from || !to || !result) return;
 
-    const numeric = Number(value.value);
+    const numeric = value.value === '' ? NaN : Number(value.value);
     const converted = MEASUREMENTS.convertValue(numeric, from.value, to.value, category);
-    result.textContent = Number.isFinite(converted)
-      ? `${MEASUREMENTS.formatNumber(numeric)} ${from.options[from.selectedIndex].textContent} = ${MEASUREMENTS.formatNumber(converted)} ${to.options[to.selectedIndex].textContent}`
+    const valid = converted !== null && Number.isFinite(converted);
+    const show = (number) => localizeNumber(MEASUREMENTS.formatNumber(number));
+    result.textContent = valid
+      ? `${show(numeric)} ${from.options[from.selectedIndex].textContent} = ${show(converted)} ${to.options[to.selectedIndex].textContent}`
       : I18n.t('conversion.invalid');
   });
 }
 
 function refreshLocalized() {
-  document.querySelectorAll('#conversionGrid .converter').forEach((block) => {
-    const category = MEASUREMENTS.CONVERSIONS.find((item) => item.id === block.dataset.converter);
-    if (!category) return;
-    const title = block.querySelector('.converter__title');
-    if (title) title.textContent = I18n.t('conversion.category.' + category.id);
-  });
-  updateConverters();
+  updateSeparators();
+  syncRailLabel();
+  syncThemeToggle();
+  localizeConverters();
   renderHistory();
 
   if (state.mode === 'date') {
@@ -1093,15 +702,41 @@ function refreshLocalized() {
   render();
 }
 
+function settingsOpen() {
+  return !settingsPanel.classList.contains('is-hidden');
+}
+
 function setSettingsOpen(open) {
-  if (!settingsPanel) return;
   settingsPanel.classList.toggle('is-hidden', !open);
   settingsToggle.setAttribute('aria-expanded', String(open));
   if (open) settingsLanguage.focus();
+  else settingsToggle.focus();
 }
 
+function handleSettingsKey(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    setSettingsOpen(false);
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const fields = [...settingsPanel.querySelectorAll('button, select')];
+  const edge = event.shiftKey ? fields[0] : fields[fields.length - 1];
+  if (document.activeElement !== edge) return;
+  event.preventDefault();
+  fields[event.shiftKey ? fields.length - 1 : 0].focus();
+}
 
 function bindEvents() {
+  // A mouse click leaves the focus where it was, so Enter still means "=" after it.
+  document.querySelectorAll('.topbar, .calculator, .rail, .rail-toggle, .history').forEach((area) => {
+    area.addEventListener('mousedown', (event) => {
+      if (!event.target.closest('button')) return;
+      event.preventDefault();
+      if (document.activeElement && document.activeElement.closest('button')) document.activeElement.blur();
+    });
+  });
+
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
     if (!button) return;
@@ -1122,13 +757,11 @@ function bindEvents() {
   railBackdrop.addEventListener('click', () => setRailOpen(false));
 
   historyToggle.addEventListener('click', () => {
-    const isOpen = historyPanel.classList.toggle('is-open');
-    historyToggle.setAttribute('aria-expanded', String(isOpen));
+    setHistoryOpen(!historyPanel.classList.contains('is-open'));
   });
 
   historyClose.addEventListener('click', () => {
-    historyPanel.classList.remove('is-open');
-    historyToggle.setAttribute('aria-expanded', 'false');
+    setHistoryOpen(false);
     historyToggle.focus();
   });
 
@@ -1193,41 +826,15 @@ function bindEvents() {
 
   new ResizeObserver(() => drawPlane()).observe(planeCanvas);
 
-  settingsToggle.addEventListener('click', () => setSettingsOpen(settingsPanel.classList.contains('is-hidden')));
-  settingsClose.addEventListener('click', () => {
-    setSettingsOpen(false);
-    settingsToggle.focus();
-  });
-  settingsCloseButton.addEventListener('click', () => {
-    setSettingsOpen(false);
-    settingsToggle.focus();
-  });
+  settingsToggle.addEventListener('click', () => setSettingsOpen(true));
+  settingsClose.addEventListener('click', () => setSettingsOpen(false));
+  settingsCloseButton.addEventListener('click', () => setSettingsOpen(false));
   settingsPanel.addEventListener('click', (event) => {
-    if (event.target === settingsPanel) {
-      setSettingsOpen(false);
-      settingsToggle.focus();
-    }
+    if (event.target === settingsPanel) setSettingsOpen(false);
   });
-  settingsLanguage.addEventListener('change', () => {
-    I18n.setLanguage(settingsLanguage.value);
-    settingsTheme.value = state.theme;
-  });
-  settingsTheme.addEventListener('change', () => {
-    state.theme = settingsTheme.value;
-    try {
-      writeStored(STORAGE_KEYS.theme, state.theme);
-    } catch (error) {
-      // Theme still applies for this session.
-    }
-    applyTheme();
-    render();
-  });
-  settingsPanel.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      setSettingsOpen(false);
-      settingsToggle.focus();
-    }
-  });
+  settingsPanel.addEventListener('keydown', handleSettingsKey);
+  settingsLanguage.addEventListener('change', () => I18n.setLanguage(settingsLanguage.value));
+  settingsTheme.addEventListener('change', () => chooseTheme(settingsTheme.value));
 
   themeToggle.addEventListener('click', toggleTheme);
 
@@ -1249,64 +856,39 @@ function bindEvents() {
   document.addEventListener('keydown', handleKey);
 }
 
+// The saved language, or the closest match for the browser's own.
+function initialLanguage() {
+  const saved = readStored(STORAGE_KEYS.language, LEGACY_STORAGE_KEYS.language);
+  if (saved && I18n.LANGUAGES[saved]) return saved;
+  const detected = (navigator.language || 'en').toLowerCase();
+  if (/^zh\b.*\b(tw|hk|mo|hant)\b/.test(detected)) return 'zh-TW';
+  if (detected.startsWith('zh')) return 'zh-CN';
+  if (detected.startsWith('pt')) return 'pt-BR';
+  const code = detected.split('-')[0];
+  return I18n.LANGUAGES[code] ? code : I18n.FALLBACK;
+}
+
+function initialTheme() {
+  const saved = readStored(STORAGE_KEYS.theme, LEGACY_STORAGE_KEYS.theme);
+  if (THEME_ORDER.includes(saved)) return saved;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
 function init() {
   buildPads();
   buildConverters();
+  loadHistory();
+  setTheme(initialTheme());
 
   I18n.onLanguageChange = refreshLocalized;
+  I18n.setLanguage(initialLanguage());
+  settingsLanguage.value = I18n.current;
 
-  try {
-    const savedLanguage = readStored(STORAGE_KEYS.language, LEGACY_STORAGE_KEYS.language);
-    const detected = (navigator.language || 'en').toLowerCase();
-    let language = 'en';
-    if (I18n.LANGUAGES[savedLanguage]) {
-      language = savedLanguage;
-    } else if (detected.startsWith('pt')) language = 'pt-BR';
-    else if (detected.startsWith('es')) language = 'es';
-    else if (detected.startsWith('fr')) language = 'fr';
-    else if (detected.startsWith('it')) language = 'it';
-    else if (detected.startsWith('de')) language = 'de';
-    else if (detected.startsWith('el')) language = 'el';
-    else if (detected.startsWith('uk')) language = 'uk';
-    else if (detected.startsWith('hy')) language = 'hy';
-    else if (detected.startsWith('az')) language = 'az';
-    else if (detected.startsWith('ru')) language = 'ru';
-    else if (detected.startsWith('zh')) language = 'zh-CN';
-    else if (detected.startsWith('mn')) language = 'mn';
-    else if (detected.startsWith('ja')) language = 'ja';
-    else if (detected.startsWith('ar')) language = 'ar';
-    else if (detected.startsWith('fa')) language = 'fa';
-    else if (detected.startsWith('tk')) language = 'tk';
-    I18n.setLanguage(language, false);
-        writeStored(STORAGE_KEYS.language, I18n.current);
-        settingsLanguage.value = I18n.current;
-    settingsTheme.value = state.theme;
-    if (footerVersion) footerVersion.textContent = `${I18n.t('app.name')} ${APP_VERSION}`;
-    if (settingsVersion) settingsVersion.textContent = APP_VERSION;
-  } catch (error) {
-    I18n.setLanguage('en', false);
-  }
+  // Copy settings saved under the old name once.
+  const legacyTheme = readStored(STORAGE_KEYS.theme, LEGACY_STORAGE_KEYS.theme);
+  if (THEME_ORDER.includes(legacyTheme)) writeStored(STORAGE_KEYS.theme, legacyTheme);
 
-  try {
-    const saved = readStored(STORAGE_KEYS.theme, LEGACY_STORAGE_KEYS.theme);
-        if (THEME_ORDER.includes(saved)) {
-          state.theme = saved;
-          if (localStorage.getItem(STORAGE_KEYS.theme) === null) {
-            writeStored(STORAGE_KEYS.theme, saved);
-          }
-        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      state.theme = 'light';
-    }
-  } catch (error) {
-    state.theme = 'dark';
-  }
-
-  settingsTheme.value = state.theme;
-  loadHistory();
   bindEvents();
-  applyTheme();
-  render();
-  renderHistory();
 }
 
 init();

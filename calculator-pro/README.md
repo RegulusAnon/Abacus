@@ -9,19 +9,22 @@ including marble Olympus and Hades, with no build step, server or dependencies.
 ## Features
 
 - **Standard** — `+ - × ÷`, percent with Windows semantics, `±`, backspace, CE/C,
-  memory keys (MC, MR, MS, M+), and repeating `=`.
+  memory keys (MC, MR, M+, M-, MS), and repeating `=`.
 - **Scientific** — parentheses, exponent, `sin`/`cos`/`tan` with DEG/RAD/GRAD,
   `log`, `ln`, square root, `x²`, `1/x`, `|x|`, factorial, `π`, `asin`, `acos`, `atan`,
   percent and backspace.
 - **Programmer** — HEX/DEC/OCT/BIN input, 8/16/32/64-bit word size, bitwise
-  `and`/`or`/`xor`/`not`, left/right shifts, and truncating division.
+  `and`/`or`/`xor`/`not`, left/right shifts, and truncating division. Changing the base converts
+  the number.
+- **Date, resolution and measurements** — days between dates, screen aspect and PPI, and
+  unit conversion in 12 categories.
 - **History** — the last 100 calculations, saved in the browser; click an entry to
   restore it, or clear the panel.
 - **Theme** — 12 themes: light, dark, Olympus, Hades, Nimbus, Aegean, Verde,
   Rosa, Dourado, Cobre, Ametista and Slate. The new themes use CSS marble
   veins and flecks; the choice is remembered between visits.
 - **Keyboard** — digits, `.`, `+ - * /`, `^`, `%`, `(`, `)`, `!`, `Enter`/`=`,
-  `Backspace`, `Esc`.
+  `Backspace`, `Delete` (CE), `Esc`, and `A`–`F` in HEX. `,` also types the decimal point.
 - **Responsive** — works from 320 px wide up to desktop sizes.
 - **Icon** — the app mark is the three-stick abacus in `favicon.svg`, used by the
   browser tab and the module rail.
@@ -42,8 +45,9 @@ then visit `http://localhost:8000/calculator-pro/`.
   `50%` is 0.5.
 - Precedence is standard math (`2 + 3 × 4` is 14); parentheses override it.
 - Programmer division truncates toward zero, and results are masked to the selected
-  word size, so `255 + 1` in 8-bit mode is `0`.
-- Each number entry is capped at 15 digits.
+  word size, so `255 + 1` in 8-bit mode is `0`. Values are shown unsigned.
+- `±`, `√`, `|x|` and `x²` act on the last number or parenthesis.
+- Each number entry is capped at 15 digits, kept exactly in the result.
 - History, theme and language live in `localStorage` under `abacus.history.v1`,
   `abacus.theme` and `abacus.language`, and are per browser.
 - The previous `calculator-pro.*` keys are read once and migrated to the new keys,
@@ -70,14 +74,16 @@ node --test
 The suite covers precedence, parentheses, right-associativity, unary minus after an
 exponent, percent rewriting, error cases, factorial, the programmer engine's bases,
 bitwise operations, shifts, masking and errors, plus the 12-theme selector, CSS
-tokens, marble pattern, app naming and storage migration.
+tokens, marble pattern, app naming and storage migration. `calculator.test.js` presses
+keys on the keypad logic, and `../tests-ui/` presses them on the real page.
 
 ## Files
 
 ```
 index.html            app shell and layout
 styles.css            layout, themes, responsive rules
-app.js                UI controller, pads, history, keyboard
+app.js                page controller: builds the pads, handles events, draws
+calculator.js         keypad logic, memory and history, with no DOM access
 engine.js             scientific parser and evaluator
 programmer.js         base conversion and BigInt bitwise engine
 favicon.svg           abacus app mark
@@ -89,6 +95,6 @@ test/themes.test.js   theme selector, tokens and marble pattern
 
 ## Known limits
 
-- No unit conversions, financial functions or expression editing (backspace and CE only).
+- No financial functions or free expression editing (backspace and CE only).
 - Programmer mode has no memory keys.
 - History is per browser and per profile; clearing site data clears it.

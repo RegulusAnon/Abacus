@@ -16,7 +16,7 @@ import webbrowser
 
 APP_NAME = "Abacus"
 APP_DIR_NAME = "Abacus"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 
 def bundled_source_dir():
