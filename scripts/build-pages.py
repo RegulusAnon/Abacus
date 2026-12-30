@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Build the GitHub Pages site from the web app and the multilingual READMEs."""
+"""Copy the web app to the Tauri frontend and build the GitHub Pages site.
+
+`calculator-pro/` is the only source of the app. Run this after changing it or a README.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 READMES = DOCS / "readmes"
+TAURI = ROOT / "calculator-tauri" / "frontend"
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
 APP_FILES = [
     "index.html",
@@ -18,6 +23,7 @@ APP_FILES = [
     "app.js",
     "engine.js",
     "programmer.js",
+    "calculator.js",
     "modules.js",
     "conversions.js",
     "i18n.js",
@@ -231,7 +237,7 @@ def page(
     </nav>
   </header>
   <main>
-    <p class="kicker">Abacus 0.2.0 · Readmes</p>
+    <p class="kicker">Abacus {VERSION} · Readmes</p>
     <h1>{html.escape(heading)}</h1>
     <p class="lead">{html.escape(lead)}</p>
     <article class="readme">
@@ -293,9 +299,10 @@ def build() -> None:
     READMES.mkdir(parents=True, exist_ok=True)
 
     for name in APP_FILES:
+        shutil.copyfile(ROOT / "calculator-pro" / name, TAURI / name)
         if name == "index.html":
             continue
-        shutil.copy2(ROOT / "calculator-pro" / name, DOCS / name)
+        shutil.copyfile(ROOT / "calculator-pro" / name, DOCS / name)
 
     index = (ROOT / "calculator-pro" / "index.html").read_text(encoding="utf-8")
     if 'href="pages.css"' not in index:
@@ -303,11 +310,13 @@ def build() -> None:
             '<link rel="stylesheet" href="styles.css">',
             '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="pages.css">',
         )
-    footer_version = '<span class="footer__version" id="footerVersion">Abacus 0.2.0</span>'
+    footer_version = f'<span class="footer__version" id="footerVersion">Abacus {VERSION}</span>'
     link = '<a class="footer__readmes" href="readmes/index.html">Readmes</a>'
-    if footer_version in index and link not in index:
+    if footer_version not in index:
+        raise SystemExit("index.html does not show the version in VERSION")
+    if link not in index:
         index = index.replace(footer_version, f"{link}\n      {footer_version}")
-    (DOCS / "index.html").write_text(index, encoding="utf-8")
+    (DOCS / "index.html").write_text(index, encoding="utf-8", newline="\n")
 
     (DOCS / "pages.css").write_text(
         """

@@ -1,0 +1,11 @@
+{
+  "name": "abacus-tests-ui",
+  "private": true,
+  "description": "Browser tests: press the keys of the real page and read its display.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

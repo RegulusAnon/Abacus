@@ -111,7 +111,7 @@
         d: { label: 'd', factor: 86400 },
         w: { label: 'w', factor: 604800 },
         month: { label: 'month', factor: 2629746 },
-        year: { label: 'year', factor: 31557600 }
+        year: { label: 'year', factor: 31556952 }
       }
     },
     {
@@ -182,12 +182,12 @@
 
   function convertTemperature(value, fromId, toId) {
     const celsius = toCelsius(value, fromId);
-    if (celsius === null) return null;
+    if (celsius === null || celsius < -273.15 - 1e-9) return null;
     return fromCelsius(celsius, toId);
   }
 
   function convertValue(value, fromId, toId, category) {
-    const numeric = Number(value);
+    const numeric = value === '' ? NaN : Number(value);
     if (!Number.isFinite(numeric)) return null;
     if (category.temperature) return convertTemperature(numeric, fromId, toId);
 

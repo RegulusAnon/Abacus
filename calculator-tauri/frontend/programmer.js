@@ -11,15 +11,18 @@
     }
   }
 
-  function parseDigits(raw, base) {
-  let value = 0n;
-  for (const character of raw) {
-    value = value * BigInt(base) + BigInt(parseInt(character, 16));
-  }
-  return value;
-}
+  // Results are masked to 64 bits at most, so larger intermediate values only cost time.
+  const MAX_BITS = 1n << 20n;
 
-function tokenize(source, base) {
+  function parseDigits(raw, base) {
+    let value = 0n;
+    for (const character of raw) {
+      value = value * BigInt(base) + BigInt(parseInt(character, 16));
+    }
+    return value;
+  }
+
+  function tokenize(source, base) {
     const tokens = [];
     const text = String(source);
     let i = 0;
@@ -49,7 +52,8 @@ function tokenize(source, base) {
         const word = text.slice(start, i);
         const lower = word.toLowerCase();
 
-        if (lower === 'and' || lower === 'or' || lower === 'xor' || lower === 'not') {
+        if (lower === 'and' || lower === 'or' || lower === 'xor' || lower === 'not'
+          || lower === 'negate') {
           tokens.push({ type: 'id', name: lower });
           continue;
         }
@@ -90,6 +94,8 @@ function tokenize(source, base) {
 
   function bigintPow(base, exponent) {
     if (exponent < 0n) throw new BigError('Domain error');
+    const bits = BigInt((base < 0n ? -base : base).toString(2).length);
+    if (bits > 1n && bits * exponent > MAX_BITS) throw new BigError('Result out of range');
     let result = 1n;
     let b = base;
     let e = exponent;
@@ -166,7 +172,7 @@ function tokenize(source, base) {
         const op = this.next().value;
         const right = this.additive();
         if (right < 0n) throw new BigError('Domain error');
-        if (op === '<<') value = value << right;
+        if (op === '<<') value = right >= 64n ? 0n : value << right;
         else value = value >> right;
       }
       return value;
@@ -197,7 +203,7 @@ function tokenize(source, base) {
       const base = this.unary();
       if (this.peek().type === 'op' && this.peek().value === '^') {
         this.next();
-        const exponent = this.unary();
+        const exponent = this.power();
         return bigintPow(base, exponent);
       }
       return base;
@@ -207,6 +213,10 @@ function tokenize(source, base) {
       if (this.peek().type === 'id' && this.peek().name === 'not') {
         this.next();
         return ~this.unary();
+      }
+      if (this.peek().type === 'id' && this.peek().name === 'negate') {
+        this.next();
+        return -this.unary();
       }
       if (this.peek().type === 'op' && (this.peek().value === '-' || this.peek().value === '+')) {
         const op = this.next().value;

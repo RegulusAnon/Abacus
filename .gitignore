@@ -7,3 +7,5 @@ calculator-tauri/src-tauri/target/
 *.log
 .DS_Store
 Thumbs.db
+node_modules/
+dist/

@@ -10,12 +10,19 @@ const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const favicon = fs.readFileSync(path.join(root, 'favicon.svg'), 'utf8');
 const i18n = require('../i18n.js');
 
-test('the app shell is named Abacus and reports version 0.2.0', () => {
+const version = fs.readFileSync(path.join(root, '..', 'VERSION'), 'utf8').trim();
+
+test('the app shell is named Abacus and every file reports the same version', () => {
   assert.match(html, /<title>Abacus<\/title>/);
   assert.match(html, /<h1>Abacus<\/h1>/);
-  assert.match(html, /Abacus 0\.2\.0/);
+  assert.ok(html.includes('Abacus ' + version));
   assert.doesNotMatch(html, /Calculator Pro/);
-  assert.match(app, /const APP_VERSION = '0\.2\.0';/);
+  assert.ok(app.includes(`const APP_VERSION = '${version}';`));
+  const tauri = path.join(root, '..', 'calculator-tauri', 'src-tauri');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, version);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(tauri, 'tauri.conf.json'), 'utf8')).version, version);
+  assert.ok(fs.readFileSync(path.join(tauri, 'Cargo.toml'), 'utf8').includes(`version = "${version}"`));
+  assert.ok(fs.readFileSync(path.join(root, 'launcher.py'), 'utf8').includes(`VERSION = "${version}"`));
 });
 
 test('every translation names the app Abacus', () => {
