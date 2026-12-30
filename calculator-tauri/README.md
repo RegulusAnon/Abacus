@@ -9,12 +9,8 @@ engines are unchanged. `frontend/` is a copy: change `calculator-pro/` and run
 
 ## Run
 
-Release package:
-
-    release/Abacus-tauri-0.2.0-win64.zip   (still 0.2.0, without the 0.2.1 corrections)
-
-It contains `Abacus-tauri-0.2.0.exe`, `WebView2Loader.dll` and `abacus_lib.dll`.
-Keep them in the same folder and run the exe. A local build is also available:
+Download `Abacus-tauri-0.2.1.exe` from the [releases page](https://github.com/RegulusAnon/Abacus/releases/latest).
+It is a single file. A local build is also available:
 
     src-tauri/target/release/abacus.exe
 

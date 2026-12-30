@@ -22,13 +22,13 @@ Olympus и чёрный мармор Hades. Без сборки, сервера 
   интерфейсом, скопированным из `calculator-pro/`.
 - `tests-ui/` — браузерные тесты, которые нажимают клавиши и читают дисплей.
 - `Abacus.spec` — спецификация PyInstaller для Windows-запускателя.
-- `release/` — артефакты Windows и контрольные суммы. Это всё ещё сборка 0.2.0
-  без исправлений 0.2.1, пока не опубликован новый релиз.
+- `release/` — старые файлы 0.2.0 для Windows. Текущие сборки — на
+  [странице релизов](https://github.com/RegulusAnon/Abacus/releases/latest).
 
 ## Запуск готовой версии
 
-1. Распакуйте `release/Abacus-0.2.0-win64.zip` в любую папку Windows 10/11.
-2. Дважды щёлкните `Abacus.exe`.
+1. Скачайте `Abacus-0.2.1.exe` со [страницы релизов](https://github.com/RegulusAnon/Abacus/releases/latest).
+2. Дважды щёлкните по нему.
 3. Приложение откроется в браузере по умолчанию.
 
 Этот .exe — запускатель: при первом запуске (и при каждом изменении встроенной
@@ -54,8 +54,8 @@ python3 -m http.server 8000
 
 ## Запуск нативной сборки Tauri
 
-В release есть `release/Abacus-tauri-0.2.0.exe` — нативное окно Tauri с WebView2.
-Для сборки:
+Скачайте `Abacus-tauri-0.2.1.exe` со [страницы релизов](https://github.com/RegulusAnon/Abacus/releases/latest) и запустите.
+Это один файл, он открывает нативное окно с WebView2. Для сборки:
 
 ```
 cd calculator-tauri/src-tauri

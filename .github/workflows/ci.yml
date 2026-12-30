@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -64,14 +64,50 @@ jobs:
       - name: Build the native app
         run: cargo build --release --locked
         working-directory: calculator-tauri/src-tauri
-      - name: Open the native app
+      - name: Open the native app, alone in its folder
         shell: pwsh
         run: |
-          $out = powershell -File calculator-tauri/test-release.ps1 -Shot "$PWD/dist/window.png"
+          Copy-Item calculator-tauri/src-tauri/target/release/abacus.exe dist/Abacus-tauri.exe
+          $out = powershell -File calculator-tauri/test-release.ps1 -Exe "$PWD/dist/Abacus-tauri.exe" -Shot "$PWD/dist/window.png"
           $out
           if (-not ($out -match 'ALIVE=True')) { throw 'The app did not stay open' }
-          Copy-Item calculator-tauri/src-tauri/target/release/abacus.exe dist/Abacus-tauri.exe
       - uses: actions/upload-artifact@v4
         with:
           name: abacus-windows
           path: dist/
+
+  # A push to main publishes the version in VERSION, unless its release already exists.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: abacus-windows
+          path: build
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already published"
+            exit 0
+          fi
+          mkdir files
+          mv build/Abacus.exe "files/Abacus-$version.exe"
+          mv build/Abacus-tauri.exe "files/Abacus-tauri-$version.exe"
+          (cd files && sha256sum *.exe | tee SHA256SUMS.txt)
+          {
+            echo "- **Abacus-tauri-$version.exe**: native window. Needs WebView2, included in Windows 11."
+            echo "- **Abacus-$version.exe**: opens Abacus in the default browser."
+            echo
+            echo "Windows 10/11, 64-bit. The files are not code-signed, so SmartScreen may warn."
+            echo
+            awk -v v="$version" '/^## /{on = ($2 == v); next} on' CHANGELOG.md
+          } > notes.md
+          gh release create "v$version" files/* --target "$GITHUB_SHA" --title "Abacus $version" --notes-file notes.md
